@@ -532,7 +532,7 @@
   <div id="rulesModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('rulesModal',false)">
     <div class="modal-content">
       <h2 style="margin-top:0; color:var(--accent);">🎲 チンチロバトル PvP ルール</h2>
-      <ul style="padding-left:18px; font-size:0.86rem; space-y:6px;">
+      <ul style="padding-left:18px; font-size:0.86rem;">
         <li><strong>HP20</strong>からスタート。先に相手を0にした方が勝利。</li>
         <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者が先行）。</li>
         <li>先行が「攻め / 守り」を選んで最大3回サイコロを振り、その後、<strong>後行が先行の出目を見てから</strong>「攻め / 守り」を選んで振ります。</li>
@@ -604,16 +604,15 @@
   <script>
     // ==========================================
     // 1. Firebase 初期設定
-    // ※Firebaseコンソールの「プロジェクトの設定」から取得した apiKey 等を設定してください
     // ==========================================
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
+      apiKey: "AIzaSyA075qgcAL8d5R_0t9yHwqExhQVA7Z4UCY",
       authDomain: "tintiro-5593d.firebaseapp.com",
       databaseURL: "https://tintiro-5593d-default-rtdb.firebaseio.com",
       projectId: "tintiro-5593d",
-      storageBucket: "tintiro-5593d.appspot.com",
-      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      storageBucket: "tintiro-5593d.firebasestorage.app",
+      messagingSenderId: "740828151623",
+      appId: "1:740828151623:web:f58fa453bcf8b2af401662"
     };
 
     firebase.initializeApp(firebaseConfig);
@@ -688,7 +687,7 @@
         try {
           await auth.signInAnonymously();
         } catch (e) {
-          document.getElementById("connStatus").textContent = "⚠️ Firebase接続エラー: 設定を確認してください";
+          document.getElementById("connStatus").textContent = "⚠️ 認証エラー: 匿名認証を有効にしてください";
           console.error(e);
         }
         return;
@@ -719,6 +718,8 @@
             document.getElementById("cheatD3").value = adminCheatCache.dice[2];
           }
         }
+      }, (err) => {
+        console.warn("admin/cheat read warning:", err.message);
       });
     }
 
@@ -805,27 +806,31 @@
       const code = String(Math.floor(1000 + Math.random() * 9000));
       const roomRef = db.ref(`chinchiro/${code}`);
 
-      const snap = await roomRef.once("value");
-      if (snap.exists()) return createRoom(); // 重複時は再生成
+      try {
+        const snap = await roomRef.once("value");
+        if (snap.exists()) return createRoom();
 
-      const initialData = {
-        status: "prep",
-        round: 1,
-        firstPlayer: "p1",
-        turnPlayer: "p1",
-        phase: "stance", // stance -> roll
-        rollsLeft: 3,
-        dice: [1, 1, 1],
-        lastBanner: "",
-        winner: null,
-        p1: createPlayerState(currentUser.uid, name),
-        p2: null,
-        logs: ["ルームを作成しました。相手の参加を待っています..."]
-      };
+        const initialData = {
+          status: "prep",
+          round: 1,
+          firstPlayer: "p1",
+          turnPlayer: "p1",
+          phase: "stance",
+          rollsLeft: 3,
+          dice: [1, 1, 1],
+          lastBanner: "",
+          winner: null,
+          p1: createPlayerState(currentUser.uid, name),
+          p2: null,
+          logs: ["ルームを作成しました。相手の参加を待っています..."]
+        };
 
-      await roomRef.set(initialData);
-      myRoleKey = "p1";
-      enterRoom(code);
+        await roomRef.set(initialData);
+        myRoleKey = "p1";
+        enterRoom(code);
+      } catch (e) {
+        alert("ルーム作成に失敗しました（Databaseのルールを確認してください）: " + e.message);
+      }
     }
 
     async function joinRoom() {
@@ -834,25 +839,29 @@
       if (!/^\d{4}$/.test(code)) return alert("4桁の数字を入力してください。");
 
       const roomRef = db.ref(`chinchiro/${code}`);
-      const snap = await roomRef.once("value");
-      if (!snap.exists()) return alert("ルームが見つかりません。");
+      try {
+        const snap = await roomRef.once("value");
+        if (!snap.exists()) return alert("ルームが見つかりません。");
 
-      const data = snap.val();
-      const name = getPlayerName();
+        const data = snap.val();
+        const name = getPlayerName();
 
-      if (data.p1 && data.p1.uid === currentUser.uid) {
-        myRoleKey = "p1";
-      } else if (data.p2 && data.p2.uid === currentUser.uid) {
-        myRoleKey = "p2";
-      } else if (!data.p2) {
-        myRoleKey = "p2";
-        await roomRef.child("p2").set(createPlayerState(currentUser.uid, name));
-        await pushLog(code, `${name} がルームに参加しました！`);
-      } else {
-        return alert("このルームは満員です。");
+        if (data.p1 && data.p1.uid === currentUser.uid) {
+          myRoleKey = "p1";
+        } else if (data.p2 && data.p2.uid === currentUser.uid) {
+          myRoleKey = "p2";
+        } else if (!data.p2) {
+          myRoleKey = "p2";
+          await roomRef.child("p2").set(createPlayerState(currentUser.uid, name));
+          await pushLog(code, `${name} がルームに参加しました！`);
+        } else {
+          return alert("このルームは満員です。");
+        }
+
+        enterRoom(code);
+      } catch (e) {
+        alert("参加に失敗しました（Databaseのルールを確認してください）: " + e.message);
       }
-
-      enterRoom(code);
     }
 
     function createPlayerState(uid, name) {
@@ -870,7 +879,7 @@
           nullifyDmg: false,
           nextProbShigoro: false,
           nextForceHifumi: false,
-          nextParity: null // "even" | "odd" | null
+          nextParity: null
         }
       };
     }
@@ -932,7 +941,7 @@
 
     function togglePrepItem(itemId) {
       if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) {
-        return; // 準備完了後は変更ロック
+        return;
       }
       const idx = selectedPrepItems.indexOf(itemId);
       if (idx >= 0) {
@@ -959,7 +968,6 @@
         usedItems: {}
       });
 
-      // 両者準備完了ならゲーム開始
       const snap = await roomRef.once("value");
       const data = snap.val();
       if (data.p1 && data.p2 && data.p1.ready && data.p2.ready && data.status === "prep") {
@@ -1000,7 +1008,6 @@
       switch (itemId) {
         case "prob_shigoro":
           buffs.nextProbShigoro = true;
-          // 矛盾解消：強制ヒフミや奇数/偶数制限と同時使用された場合は確率ジゴロを優先し矛盾フラグを解除
           if (buffs.nextForceHifumi || buffs.nextParity) {
             buffs.nextForceHifumi = false;
             buffs.nextParity = null;
@@ -1012,10 +1019,506 @@
 
         case "force_hifumi":
           buffs.nextForceHifumi = true;
-          // 矛盾解消：他出目操作をクリア
           buffs.nextProbShigoro = false;
           buffs.nextParity = null;
-          bannerMsg += "（次の出
-</script>
+          bannerMsg += "（次の出目が1-2-3に固定！）";
+          break;
+
+        case "heal_10":
+          const before = newHp;
+          newHp = Math.min(MAX_HP, newHp + 10);
+          bannerMsg += `（HP ${before} → ${newHp} に回復！）`;
+          break;
+
+        case "nullify_dmg":
+          buffs.nullifyDmg = true;
+          bannerMsg += "（次の被ダメージを1回だけ無効化！）";
+          break;
+
+        case "double_atk":
+          buffs.doubleAtkTurns = 3;
+          bannerMsg += "（3ターンの間、攻撃力2倍！）";
+          break;
+
+        case "even_dice":
+          buffs.nextParity = "even";
+          buffs.nextForceHifumi = false;
+          buffs.nextProbShigoro = false;
+          bannerMsg += "（次の出目が偶数[2,4,6]のみに制限！）";
+          break;
+
+        case "odd_dice":
+          buffs.nextParity = "odd";
+          buffs.nextForceHifumi = false;
+          buffs.nextProbShigoro = false;
+          bannerMsg += "（次の出目が奇数[1,3,5]のみに制限！）";
+          break;
+      }
+
+      const nextUsed = { ...used, [itemId]: true };
+
+      await roomRef.child(myRoleKey).update({
+        hp: newHp,
+        usedItems: nextUsed,
+        buffs
+      });
+      await roomRef.update({ lastBanner: bannerMsg });
+      await pushLog(currentRoomCode, bannerMsg);
+    }
+
+    // ==========================================
+    // 6. チンチロ進行・出目生成・役判定・ダメージ計算
+    // ==========================================
+    async function selectStance(stance) {
+      if (!latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
+      if (latestRoomData.phase !== "stance") return;
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const me = latestRoomData[myRoleKey];
+      const stanceLabel = stance === "attack" ? "⚔️ 攻め" : "🛡️ 守り";
+
+      await roomRef.child(myRoleKey).update({ stance });
+      await roomRef.update({
+        phase: "roll",
+        rollsLeft: 3
+      });
+      await pushLog(currentRoomCode, `${me.name} は【${stanceLabel}】を選択！`);
+    }
+
+    function generateDiceForPlayer(buffs) {
+      if (adminCheatCache && adminCheatCache.enabled && Array.isArray(adminCheatCache.dice)) {
+        return {
+          dice: [...adminCheatCache.dice],
+          consumedBuffs: { ...buffs, nextForceHifumi: false, nextProbShigoro: false, nextParity: null },
+          note: "管理者設定出目を反映"
+        };
+      }
+
+      const nextBuffs = { ...buffs };
+      let note = "";
+
+      if (nextBuffs.nextForceHifumi) {
+        nextBuffs.nextForceHifumi = false;
+        return { dice: [1, 2, 3], consumedBuffs: nextBuffs, note: "強制ヒフミ発動！" };
+      }
+
+      if (nextBuffs.nextProbShigoro) {
+        nextBuffs.nextProbShigoro = false;
+        if (Math.random() < 0.45) {
+          const perms = [[4,5,6],[4,6,5],[5,4,6],[5,6,4],[6,4,5],[6,5,4]];
+          const pick = perms[Math.floor(Math.random() * perms.length)];
+          return { dice: pick, consumedBuffs: nextBuffs, note: "確率ジゴロ発動！" };
+        } else {
+          note = "確率ジゴロ不発（通常抽選）";
+        }
+      }
+
+      if (nextBuffs.nextParity === "even") {
+        nextBuffs.nextParity = null;
+        const pool = [2, 4, 6];
+        const dice = [0,1,2].map(() => pool[Math.floor(Math.random() * 3)]);
+        return { dice, consumedBuffs: nextBuffs, note: "偶数サイコロ発動！" };
+      }
+
+      if (nextBuffs.nextParity === "odd") {
+        nextBuffs.nextParity = null;
+        const pool = [1, 3, 5];
+        const dice = [0,1,2].map(() => pool[Math.floor(Math.random() * 3)]);
+        return { dice, consumedBuffs: nextBuffs, note: "奇数サイコロ発動！" };
+      }
+
+      const dice = [0,1,2].map(() => Math.floor(Math.random() * 6) + 1);
+      return { dice, consumedBuffs: nextBuffs, note };
+    }
+
+    function evaluateDice(dice) {
+      const s = [...dice].sort((a, b) => a - b);
+      if (s[0] === 1 && s[1] === 2 && s[2] === 3) {
+        return { rank: 0, name: "ヒフミ (1-2-3)", baseDmg: 0, isHifumi: true, isNoRole: false };
+      }
+      if (s[0] === 1 && s[1] === 1 && s[2] === 1) {
+        return { rank: 5, name: "ピンゾロ (1-1-1)", baseDmg: 5, isHifumi: false, isNoRole: false };
+      }
+      if (s[0] === s[1] && s[1] === s[2]) {
+        return { rank: 4, name: `アラシ (${s[0]}-${s[0]}-${s[0]})`, baseDmg: 3, isHifumi: false, isNoRole: false };
+      }
+      if (s[0] === 4 && s[1] === 5 && s[2] === 6) {
+        return { rank: 3, name: "シゴロ (4-5-6)", baseDmg: 2, isHifumi: false, isNoRole: false };
+      }
+      if (s[0] === s[1] || s[1] === s[2]) {
+        const pip = (s[0] === s[1]) ? s[2] : s[0];
+        return { rank: 2, name: `普通の目 (${pip}の目)`, baseDmg: 1, pip, isHifumi: false, isNoRole: false };
+      }
+      return { rank: 1, name: "役なし（目なし）", baseDmg: 0, isHifumi: false, isNoRole: true };
+    }
+
+    async function rollDice() {
+      if (!latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
+      if (latestRoomData.phase !== "roll") return;
+
+      const rollBtn = document.getElementById("rollBtn");
+      rollBtn.disabled = true;
+
+      [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.add("rolling"));
+      await new Promise(r => setTimeout(r, 320));
+      [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.remove("rolling"));
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const data = latestRoomData;
+      const me = data[myRoleKey];
+      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+      const opp = data[oppKey];
+
+      const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {});
+      const evalRes = evaluateDice(dice);
+      const nextRollsLeft = data.rollsLeft - 1;
+
+      await roomRef.child(myRoleKey).update({ buffs: consumedBuffs });
+      await roomRef.update({
+        dice,
+        rollsLeft: nextRollsLeft,
+        lastBanner: note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`
+      });
+      await pushLog(currentRoomCode, `${me.name} のロール(${3 - nextRollsLeft}回目): [${dice.join("-")}] → ${evalRes.name}`);
+
+      if (evalRes.isNoRole && nextRollsLeft > 0) {
+        rollBtn.disabled = false;
+        return;
+      }
+
+      await roomRef.child(myRoleKey).update({ roundResult: evalRes });
+
+      const isFirstPlayer = (data.firstPlayer === myRoleKey);
+      if (isFirstPlayer) {
+        await roomRef.update({
+          turnPlayer: oppKey,
+          phase: "stance",
+          rollsLeft: 3
+        });
+        await pushLog(currentRoomCode, `先行 ${me.name} の役が確定！後行 ${opp.name} は構えを選んでください。`);
+      } else {
+        const freshSnap = await roomRef.once("value");
+        await resolveRound(freshSnap.val());
+      }
+    }
+
+    async function resolveRound(data) {
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const firstKey = data.firstPlayer;
+      const secondKey = firstKey === "p1" ? "p2" : "p1";
+      const firstP = data[firstKey];
+      const secondP = data[secondKey];
+
+      const r1 = firstP.roundResult;
+      const r2 = secondP.roundResult;
+
+      let firstWins = true;
+      if (r1.isHifumi && r2.isHifumi) {
+        firstWins = true;
+      } else if (r1.isHifumi) {
+        firstWins = false;
+      } else if (r2.isHifumi) {
+        firstWins = true;
+      } else if (r1.rank > r2.rank) {
+        firstWins = true;
+      } else if (r1.rank < r2.rank) {
+        firstWins = false;
+      } else {
+        if (r1.rank === 2 && r1.pip !== r2.pip) {
+          firstWins = r1.pip > r2.pip;
+        } else {
+          firstWins = true;
+        }
+      }
+
+      let attackerKey, defenderKey, atkP, defP, atkRes, defRes;
+      let rawDamage = 0;
+
+      if (firstWins) {
+        attackerKey = firstKey;
+        defenderKey = secondKey;
+        atkP = firstP;
+        defP = secondP;
+        atkRes = r1;
+        defRes = r2;
+
+        let dmg = atkRes.baseDmg;
+        if (atkP.stance === "attack") dmg *= 2;
+        if (defP.stance === "defend") dmg = Math.ceil(dmg / 2);
+        if (defRes.isHifumi) dmg *= 2;
+        rawDamage = dmg;
+      } else {
+        attackerKey = secondKey;
+        defenderKey = firstKey;
+        atkP = secondP;
+        defP = firstP;
+        atkRes = r2;
+        defRes = r1;
+
+        let dmg = 0;
+        if (atkRes.rank === 2) {
+          dmg = (atkP.stance === "attack") ? 1 : 0;
+        } else {
+          dmg = atkRes.baseDmg;
+        }
+        if (defRes.isHifumi) dmg *= 2;
+        rawDamage = dmg;
+      }
+
+      const atkBuffs = Object.assign({}, atkP.buffs);
+      if (rawDamage > 0 && atkBuffs.doubleAtkTurns > 0) {
+        rawDamage *= 2;
+      }
+
+      const defBuffs = Object.assign({}, defP.buffs);
+      let finalDamage = rawDamage;
+      let extraLog = "";
+      if (finalDamage > 0 && defBuffs.nullifyDmg) {
+        finalDamage = 0;
+        defBuffs.nullifyDmg = false;
+        extraLog = `（${defP.name} のダメージ無効が発動し0ダメージ！）`;
+      }
+
+      const p1Buffs = firstKey === attackerKey ? atkBuffs : defBuffs;
+      const p2Buffs = secondKey === attackerKey ? atkBuffs : defBuffs;
+      if (p1Buffs.doubleAtkTurns > 0) p1Buffs.doubleAtkTurns -= 1;
+      if (p2Buffs.doubleAtkTurns > 0) p2Buffs.doubleAtkTurns -= 1;
+
+      const nextDefHp = Math.max(0, defP.hp - finalDamage);
+      const resultMsg = `${atkP.name} の勝利！ ${defP.name} に ${finalDamage} ダメージ！${extraLog}`;
+      await pushLog(currentRoomCode, `【ラウンド${data.round}結果】${resultMsg}`);
+
+      if (nextDefHp <= 0) {
+        await roomRef.update({
+          status: "finished",
+          winner: attackerKey,
+          lastBanner: `🏆 決着！ ${atkP.name} の勝利！`,
+          [`${attackerKey}/buffs`]: atkBuffs,
+          [`${defenderKey}/buffs`]: defBuffs,
+          [`${defenderKey}/hp`]: 0
+        });
+        return;
+      }
+
+      const nextFirst = secondKey;
+      await roomRef.update({
+        round: data.round + 1,
+        firstPlayer: nextFirst,
+        turnPlayer: nextFirst,
+        phase: "stance",
+        rollsLeft: 3,
+        lastBanner: resultMsg,
+        [`${attackerKey}/buffs`]: atkBuffs,
+        [`${attackerKey}/stance`]: null,
+        [`${attackerKey}/roundResult`]: null,
+        [`${defenderKey}/hp`]: nextDefHp,
+        [`${defenderKey}/buffs`]: defBuffs,
+        [`${defenderKey}/stance`]: null,
+        [`${defenderKey}/roundResult`]: null
+      });
+    }
+
+    async function rematchReset() {
+      if (!currentRoomCode || !latestRoomData) return;
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const p1 = latestRoomData.p1;
+      const p2 = latestRoomData.p2;
+
+      await roomRef.update({
+        status: "prep",
+        round: 1,
+        firstPlayer: "p1",
+        turnPlayer: "p1",
+        phase: "stance",
+        rollsLeft: 3,
+        dice: [1, 1, 1],
+        winner: null,
+        lastBanner: "",
+        p1: createPlayerState(p1.uid, p1.name),
+        p2: createPlayerState(p2.uid, p2.name),
+        logs: ["再戦準備フェーズに入りました。アイテムを3つ選んでください。"]
+      });
+      selectedPrepItems = [];
+      renderItemSelector();
+    }
+
+    async function pushLog(code, text) {
+      const logsRef = db.ref(`chinchiro/${code}/logs`);
+      const snap = await logsRef.once("value");
+      const arr = snap.val() || [];
+      arr.push(text);
+      if (arr.length > 30) arr.shift();
+      await logsRef.set(arr);
+    }
+
+    // ==========================================
+    // 7. 画面描画（UI同期）
+    // ==========================================
+    function renderRoom(data) {
+      document.getElementById("lobbySection").classList.add("hidden");
+
+      if (data.status === "prep") {
+        document.getElementById("prepSection").classList.remove("hidden");
+        document.getElementById("battleSection").classList.add("hidden");
+        renderPrep(data);
+      } else {
+        document.getElementById("prepSection").classList.add("hidden");
+        document.getElementById("battleSection").classList.remove("hidden");
+        renderBattle(data);
+      }
+    }
+
+    function renderPrep(data) {
+      document.getElementById("prepRoomCode").textContent = currentRoomCode;
+      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+      const me = data[myRoleKey];
+      const opp = data[oppKey];
+
+      document.getElementById("prepMyName").textContent = me ? me.name : "-";
+      document.getElementById("prepMyReady").textContent = me?.ready ? "準備完了！" : "選択中";
+      document.getElementById("prepMyReady").style.background = me?.ready ? "var(--success)" : "var(--panel-light)";
+      document.getElementById("prepMyReady").style.color = me?.ready ? "#000" : "#fff";
+
+      document.getElementById("prepOppName").textContent = opp ? opp.name : "相手の参加待ち...";
+      document.getElementById("prepOppReady").textContent = opp ? (opp.ready ? "準備完了！" : "選択中") : "未参加";
+      document.getElementById("prepOppReady").style.background = opp?.ready ? "var(--success)" : "var(--panel-light)";
+      document.getElementById("prepOppReady").style.color = opp?.ready ? "#000" : "#fff";
+
+      const readyBtn = document.getElementById("readyBtn");
+      readyBtn.textContent = me?.ready ? "準備完了をキャンセル" : "準備完了にする";
+      readyBtn.className = me?.ready ? "btn-danger" : "btn-success";
+      readyBtn.disabled = !me?.ready && selectedPrepItems.length !== 3;
+    }
+
+    function renderBattle(data) {
+      document.getElementById("battleRoomCode").textContent = currentRoomCode;
+      document.getElementById("roundNum").textContent = data.round || 1;
+
+      const banner = document.getElementById("effectBanner");
+      if (data.lastBanner) {
+        banner.textContent = data.lastBanner;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+      const me = data[myRoleKey];
+      const opp = data[oppKey];
+
+      renderPlayerCard("my", me, myRoleKey === data.firstPlayer, data.turnPlayer === myRoleKey && data.status === "battle");
+      renderPlayerCard("opp", opp, oppKey === data.firstPlayer, data.turnPlayer === oppKey && data.status === "battle");
+
+      const dice = data.dice || [1, 1, 1];
+      dice.forEach((v, i) => {
+        const el = document.getElementById(`die${i}`);
+        el.textContent = v;
+        el.className = "die" + (v === 1 ? " pin" : "");
+      });
+
+      const evalRes = evaluateDice(dice);
+      document.getElementById("roleDisplay").textContent = evalRes.name;
+      document.getElementById("rollCountInfo").textContent =
+        data.phase === "roll" ? `残り振り直し回数: ${data.rollsLeft} 回` : "構え選択フェーズ";
+
+      const stanceCtrl = document.getElementById("stanceControls");
+      const rollCtrl = document.getElementById("rollControls");
+      const overCtrl = document.getElementById("gameOverControls");
+      stanceCtrl.classList.add("hidden");
+      rollCtrl.classList.add("hidden");
+      overCtrl.classList.add("hidden");
+
+      const isMyTurn = (data.turnPlayer === myRoleKey);
+      const turnPlayerObj = data[data.turnPlayer];
+
+      if (data.status === "finished") {
+        const winName = data[data.winner]?.name || "勝者";
+        document.getElementById("turnPrompt").textContent = "ゲーム終了！";
+        document.getElementById("subPrompt").textContent = `${winName} の勝利です`;
+        document.getElementById("winnerText").textContent = `🏆 ${winName} の勝利！`;
+        overCtrl.classList.remove("hidden");
+      } else {
+        document.getElementById("turnPrompt").textContent =
+          isMyTurn ? "🔥 あなたのターンです！" : `⏳ ${turnPlayerObj?.name} のターンです`;
+
+        if (data.phase === "stance") {
+          const firstResText = (data.firstPlayer !== data.turnPlayer && data[data.firstPlayer]?.roundResult)
+            ? `先行の出目: ${data[data.firstPlayer].roundResult.name}`
+            : "構え（攻め／守り）を選択中";
+          document.getElementById("subPrompt").textContent = firstResText;
+          if (isMyTurn) stanceCtrl.classList.remove("hidden");
+        } else if (data.phase === "roll") {
+          document.getElementById("subPrompt").textContent =
+            `構え: ${turnPlayerObj?.stance === "attack" ? "⚔️攻め" : "🛡️守り"}`;
+          if (isMyTurn) {
+            rollCtrl.classList.remove("hidden");
+            document.getElementById("rollBtn").disabled = false;
+          }
+        }
+      }
+
+      const itemBtns = document.getElementById("battleItemBtns");
+      itemBtns.innerHTML = "";
+      const myItems = me?.items || [];
+      const usedMap = me?.usedItems || {};
+
+      myItems.forEach((id) => {
+        const item = ITEMS[id];
+        if (!item) return;
+        const isUsed = !!usedMap[id];
+        const btn = document.createElement("button");
+        btn.className = "battle-item-btn" + (isUsed ? " used" : "");
+        btn.disabled = isUsed || data.status !== "battle";
+        btn.innerHTML = `<span>${item.short}</span><span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
+        btn.onclick = () => useItem(id);
+        itemBtns.appendChild(btn);
+      });
+
+      const logBox = document.getElementById("battleLog");
+      const logs = data.logs || [];
+      logBox.innerHTML = logs.slice().reverse().map(l => `<div class="log-entry">${escapeHtml(l)}</div>`).join("");
+    }
+
+    function renderPlayerCard(prefix, p, isFirst, isActive) {
+      if (!p) return;
+      document.getElementById(`${prefix}Box`).className = "player-box" + (isActive ? " active-turn" : "");
+      document.getElementById(`${prefix}BattleName`).textContent = p.name;
+
+      const orderBadge = document.getElementById(`${prefix}TurnOrder`);
+      orderBadge.textContent = isFirst ? "先行" : "後行";
+      orderBadge.className = "badge " + (isFirst ? "badge-first" : "badge-second");
+
+      const hp = Math.max(0, p.hp);
+      const pct = (hp / MAX_HP) * 100;
+      const bar = document.getElementById(`${prefix}HpBar`);
+      bar.style.width = `${pct}%`;
+      bar.style.background = pct <= 25 ? "var(--danger)" : pct <= 50 ? "var(--accent)" : "var(--success)";
+      document.getElementById(`${prefix}Hp`).textContent = hp;
+
+      const buffsWrap = document.getElementById(`${prefix}Buffs`);
+      const tags = [];
+      if (p.stance) tags.push(p.stance === "attack" ? "⚔️攻め" : "🛡️守り");
+      if (p.buffs?.doubleAtkTurns > 0) tags.push(`🔥攻撃2倍(残${p.buffs.doubleAtkTurns}R)`);
+      if (p.buffs?.nullifyDmg) tags.push("🛡️ダメ無効");
+      if (p.buffs?.nextProbShigoro) tags.push("🎲確率ジゴロ");
+      if (p.buffs?.nextForceHifumi) tags.push("💀強制ヒフミ");
+      if (p.buffs?.nextParity === "even") tags.push("🎲偶数のみ");
+      if (p.buffs?.nextParity === "odd") tags.push("🎲奇数のみ");
+
+      buffsWrap.innerHTML = tags.map(t => `<span class="buff-tag">${t}</span>`).join("");
+    }
+
+    function toggleModal(id, show) {
+      const el = document.getElementById(id);
+      if (show) el.classList.remove("hidden");
+      else el.classList.add("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+  </script>
 </body>
 </html>
