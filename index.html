@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>チンチロバトル オンライン</title>
+<style>
+:root{--bg:#f6f3ec;--fg:#222;--card:#fff;--ac:#c0392b;--mut:#777;--bd:#ddd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1b1f;--fg:#eee;--card:#2a2a30;--ac:#ff6b5b;--mut:#999;--bd:#444}}
+:root[data-theme="dark"]{--bg:#1b1b1f;--fg:#eee;--card:#2a2a30;--ac:#ff6b5b;--mut:#999;--bd:#444}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font-family:-apple-system,"Hiragino Sans",sans-serif;padding:14px;max-width:480px}
+h1{font-size:20px;margin:6px 0 10px;text-align:center}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:8px}
+.hp{font-size:18px}
+.dice{font-size:40px;min-height:50px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+button{font-size:16px;padding:12px 18px;border-radius:10px;border:1px solid var(--ac);background:var(--ac);color:#fff;font-weight:bold}
+button.alt{background:transparent;color:var(--ac)}
+input{font-size:18px;padding:10px;width:110px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);text-align:center}
+#msg{text-align:center;margin:8px 0;font-weight:bold}
+#log{font-size:13px;color:var(--mut);line-height:1.6}
+.code{font-size:34px;letter-spacing:6px;text-align:center;font-weight:bold}
+.c{text-align:center}
+details{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>🎲 チンチロバトル PvP</h1>
+<div id="app"></div>
+<details class="card"><summary>ルール</summary>
+HP5、先に相手のHPを0にしたら勝ち。毎ラウンド、先行・後行を交互に決め(1ラウンド目は部屋の作成者)、先行→後行の順に構え(攻め/守り)を選んで振ります(目なしは最大3回)。後行は先行の出目を見てから構えを選べます。強い役の側が勝ち、同じ強さなら先行の勝ち。<br>
+基本ダメージ:普通の目1/シゴロ2/アラシ3/ピンゾロ5。<br>先行(そのターンの人)が勝つと、基本ダメージ×(自分が攻めなら2)×(相手が守りなら½・切り上げ)。<br>先行が負けると反撃を受けます:相手が普通の目なら守り0・攻め1、シゴロ2/アラシ3/ピンゾロ5。<br>ヒフミ(1-2-3)は自動で負け、相手が与える(自分が受ける)ダメージが2倍。</details>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ▼ Firebaseコンソールで作ったプロジェクトの設定に書き換えてください
+const FIREBASE_CONFIG={
+  apiKey:"YOUR_API_KEY",
+  authDomain:"YOUR_PROJECT.firebaseapp.com",
+  databaseURL:"https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId:"YOUR_PROJECT"
+};
+// ▲ ここまで
+const $=id=>document.getElementById(id);
+const app=$('app');
+const faces='⚀⚁⚂⚃⚄⚅';
+let db=null,ref=null,me=null,code=null,unsub=null,last=null;
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){return null}}
+function evalHand(d){
+  const s=[...d].sort((a,b)=>a-b);
+  if(s[0]==1&&s[2]==1)return{n:'ピンゾロ',r:100,b:5};
+  if(s[0]==s[2])return{n:'アラシ('+s[0]+')',r:80+s[0],b:3};
+  if(s.join('')=='456')return{n:'シゴロ',r:70,b:2};
+  if(s.join('')=='123')return{n:'ヒフミ',r:-1,b:2,hifumi:true};
+  if(s[0]==s[1])return{n:'目 '+s[2],r:10+s[2],b:1};
+  if(s[1]==s[2])return{n:'目 '+s[0],r:10+s[0],b:1};
+  return{n:'目なし',r:0,b:0,none:true};
+}
+const other=x=>x=='a'?'b':'a';
+function hearts(v){let s='';for(let i=1;i<=5;i++)s+=v>=i?'❤️':(v>=i-0.5?'💔':'🖤');return s+' '+v}
+function lobby(msg){
+  app.innerHTML=`<div class="card c"><div>友達と対戦する部屋を作る</div>
+  <div class="btns"><button id="mkF">部屋を作成</button></div></div>
+  <div class="card c"><div>友達の部屋コードで参加</div>
+  <div class="btns"><input id="cd" inputmode="numeric" maxlength="4" placeholder="1234"><button id="jn">参加</button></div></div>
+  <div id="msg">${msg||''}</div>`;
+  $('mkF').onclick=()=>create();
+  $('jn').onclick=()=>join($('cd').value.trim());
+}
+function fresh(){return{phase:'wait',F:null,hp:{a:5,b:5},round:1,step:'order',st1:null,st2:null,d1:null,d2:null,t1:0,t2:0,msg:'',log:[]}}
+async function create(){
+  code=String(1000+Math.floor(Math.random()*9000));me='a';
+  try{await db.doc('chinchiro/'+code).set(fresh())}catch(e){return lobby('作成できませんでした(Firebaseの設定とルールを確認してください)')}
+  ss('cc',code+':a');watch();
+}
+async function join(c){
+  if(!/^\d{4}$/.test(c))return lobby('4桁のコードを入力してください');
+  try{
+    const r=db.doc('chinchiro/'+c),s=await r.get();
+    if(!s.exists)return lobby('部屋が見つかりません');
+    if(s.data().phase!='wait')return lobby('その部屋は満員です');
+    await r.update({phase:'play'});
+  }catch(e){return lobby('参加できませんでした(Firebaseの設定とルールを確認してください)')}
+  code=c;me='b';ss('cc',c+':b');watch();
+}
+function watch(){
+  ref=db.doc('chinchiro/'+code);
+  if(unsub)unsub();
+  unsub=ref.onSnapshot(s=>{if(s.exists){last=s.data();render(last)}},()=>lobby('接続エラー'));
+}
+function nm(x){return x==me?'あなた':'相手'}
+function rowFor(s,who,n){
+  const d=s['d'+n],st=s['st'+n];
+  const h=d?evalHand(d):null;
+  return `<div class="card"><div class="row"><b>${nm(who)}(${n==1?'先行':'後行'})</b><span>${st?(st=='atk'?'⚔️攻め':'🛡️守り'):''}</span></div>
+  <div class="dice">${d?d.map(x=>faces[x-1]).join(' '):'🎲🎲🎲'}</div><div>${h?h.n:''}${h&&h.none&&s['t'+n]<3?'(振り直し)':''}</div></div>`;
+}
+function render(s){
+  if(s.phase=='wait'){
+    app.innerHTML=`<div class="card c"><div>友達にこのコードを伝えてください</div><div class="code">${code}</div><div class="c">参加を待っています…</div></div>`;
+    return;
+  }
+  if(s.step=='order'&&s.phase=='play'){
+    const ch=s.round%2==1?'a':'b';
+    const bt=ch==me?'<button data-a="first">先行にする</button><button class="alt" data-a="second">後行にする</button>':'';
+    app.innerHTML=`<div class="card row"><div>あなた<div class="hp">${hearts(s.hp[me])}</div></div><div style="text-align:right">相手<div class="hp">${hearts(s.hp[other(me)])}</div></div></div><div id="msg">R${s.round}:${ch==me?'あなたが先行・後行を決めます':'相手が先行・後行を決めています…'}</div><div class="btns">${bt}</div><div class="card" id="log">${(s.log||[]).map(x=>'<div>'+x.replace(/[<>&]/g,'')+'</div>').join('')}</div>`;
+    app.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+    return;
+  }
+  const F=s.F,S=other(F),you=me,opp=other(me);
+  let h=`<div class="card row"><div>あなた<div class="hp">${hearts(s.hp[you])}</div></div><div style="text-align:right">相手<div class="hp">${hearts(s.hp[opp])}</div></div></div>`;
+  h+=rowFor(s,F,1)+rowFor(s,S,2);
+  let actor=null,btns='',m=s.msg||'';
+  const step=s.step;
+  if(s.phase=='over'){
+    m=(s.hp[you]<=0?'あなたの負け…':'あなたの勝ち!🎉')+' '+(s.msg||'');
+    if(me=='a')btns='<button data-a="again">もう一度</button>';
+  }else{
+    if(step=='stance1')actor=F;else if(step=='roll1')actor=F;else if(step=='stance2')actor=S;else if(step=='roll2')actor=S;else actor=F;
+    const who=actor==me;
+    if(step=='result'){m=s.msg;if(who)btns='<button data-a="next">次のラウンドへ</button>';else m+='(先行の操作待ち)';}
+    else if(who){
+      if(step.startsWith('stance'))btns='<button data-a="atk">⚔️ 攻め(与ダメ×2)</button><button class="alt" data-a="def">🛡️ 守り(被ダメ×½)</button>';
+      else btns='<button data-a="roll">🎲 振る'+(s['t'+step[4]]>0?'('+(s['t'+step[4]]+1)+'回目)':'')+'</button>';
+      m='あなたの番:'+(step.startsWith('stance')?'構えを選択':'サイコロを振る');
+    }else m=nm(actor)+'の番を待っています…';
+  }
+  h+=`<div id="msg">R${s.round}:${m}</div><div class="btns">${btns}</div><div class="card" id="log">${(s.log||[]).map(x=>'<div>'+x.replace(/[<>&]/g,'')+'</div>').join('')}</div>`;
+  app.innerHTML=h;
+  app.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+}
+async function act(a){
+  const s=last,F=s.F,S=other(F);
+  let u={};
+  try{
+    if(a=='first'||a=='second'){
+      u={F:a=='first'?me:other(me),step:'stance1'};
+    }else if(a=='atk'||a=='def'){
+      const n=s.step=='stance1'?1:2;
+      u={['st'+n]:a,step:'roll'+n,['t'+n]:0};
+    }else if(a=='roll'){
+      const n=s.step=='roll1'?1:2;
+      const d=[0,0,0].map(()=>1+Math.floor(Math.random()*6));
+      const t=s['t'+n]+1,h=evalHand(d);
+      u={['d'+n]:d,['t'+n]:t};
+      if(!h.none||t>=3){
+        if(n==1)u.step='stance2';
+        else Object.assign(u,resolve(s,d));
+      }
+    }else if(a=='next'){
+      u={round:s.round+1,step:'order',F:null,st1:null,st2:null,d1:null,d2:null,t1:0,t2:0,msg:''};
+    }else if(a=='again'){
+      const f=fresh(s.F);f.phase='play';u=f;
+    }
+    await ref.update(u);
+  }catch(e){lobby('通信エラー')}
+}
+function resolve(s,d2){
+  const F=s.F,S=other(F);
+  const h1=evalHand(s.d1),h2=evalHand(d2);
+  const ownerWins=h1.r>=h2.r;const win=ownerWins?F:S,lose=other(win);
+  const H={[F]:h1,[S]:h2},ST={[F]:s.st1,[S]:s.st2};
+  let dmg;
+  if(ownerWins){dmg=Math.ceil(Math.max(H[F].b,H[S].hifumi?1:0)*(ST[F]=='atk'?2:1)*(ST[S]=='def'?0.5:1));if(H[S].hifumi)dmg*=2}
+  else{const b=H[S].b;dmg=b>=2?b:(ST[F]=='atk'?1:0);if(H[F].hifumi)dmg=Math.max(dmg,1)*2}
+  const hp={...s.hp};hp[lose]=Math.max(0,hp[lose]-dmg);
+  const wn=x=>x=='a'?'Aさん':'Bさん';
+  const msg=`${wn(win)}の勝ち(${H[win].n} vs ${H[lose].n}) ${wn(lose)}に${dmg}ダメージ`+(H[F].hifumi||H[S].hifumi?' ※ヒフミ2倍':'')+(ownerWins?'':' ※反撃');
+  const log=[`R${s.round} ${msg}`,...(s.log||[])].slice(0,8);
+  return{hp,msg,log,step:'result',phase:(hp.a<=0||hp.b<=0)?'over':'play'};
+}
+(async()=>{
+  try{
+    if(FIREBASE_CONFIG.apiKey.startsWith('YOUR'))throw 0;
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const fdb=firebase.database();
+    db={doc:p=>{const r=fdb.ref(p);return{
+      get:async()=>{const x=await r.once('value');return{exists:x.exists(),data:()=>x.val()}},
+      set:d=>r.set(d),update:d=>r.update(d),
+      onSnapshot:(cb,er)=>{const f=r.on('value',x=>cb({exists:x.exists(),data:()=>x.val()}),er);return()=>r.off('value',f)}
+    }}};
+  }catch(e){db=null}
+  if(!db){app.innerHTML='<div class="card c">Firebaseの設定が未入力です。ファイル上部のFIREBASE_CONFIGを書き換えてください。</div>';return}
+  const sv=ss('cc');
+  if(sv){const p=sv.split(':');code=p[0];me=p[1];watch();return}
+  lobby();
+})();
+</script>
+</body>
+</html>
