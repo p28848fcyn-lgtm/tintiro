@@ -1,188 +1,1021 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>チンチロバトル オンライン</title>
-<style>
-:root{--bg:#f6f3ec;--fg:#222;--card:#fff;--ac:#c0392b;--mut:#777;--bd:#ddd}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1b1f;--fg:#eee;--card:#2a2a30;--ac:#ff6b5b;--mut:#999;--bd:#444}}
-:root[data-theme="dark"]{--bg:#1b1b1f;--fg:#eee;--card:#2a2a30;--ac:#ff6b5b;--mut:#999;--bd:#444}
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-body{margin:0 auto;background:var(--bg);color:var(--fg);font-family:-apple-system,"Hiragino Sans",sans-serif;padding:14px;max-width:480px}
-h1{font-size:20px;margin:6px 0 10px;text-align:center}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
-.row{display:flex;justify-content:space-between;gap:8px}
-.hp{font-size:18px}
-.dice{font-size:40px;min-height:50px}
-.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
-button{font-size:16px;padding:12px 18px;border-radius:10px;border:1px solid var(--ac);background:var(--ac);color:#fff;font-weight:bold}
-button.alt{background:transparent;color:var(--ac)}
-input{font-size:18px;padding:10px;width:110px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);text-align:center}
-#msg{text-align:center;margin:8px 0;font-weight:bold}
-#log{font-size:13px;color:var(--mut);line-height:1.6}
-.code{font-size:34px;letter-spacing:6px;text-align:center;font-weight:bold}
-.c{text-align:center}
-details{font-size:13px;color:var(--mut)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎲 チンチロバトル PvP</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --danger: #ef4444;
+      --success: #10b981;
+      --info: #3b82f6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      line-height: 1.5;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 4px 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--panel-light);
+      transition: transform 0.08s, opacity 0.15s;
+      touch-action: manipulation;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-danger { background: var(--danger); }
+    .btn-success { background: var(--success); color: #0f172a; }
+    .btn-info { background: var(--info); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin: 0 0 10px;
+      color: var(--accent);
+    }
+
+    input[type="text"], input[type="email"], input[type="password"], select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ステータスバー */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .player-box {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .player-box.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .player-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--panel-light);
+    }
+
+    .badge-first { background: var(--accent); color: #000; }
+    .badge-second { background: var(--info); color: #fff; }
+
+    .hp-bar-wrap {
+      width: 100%;
+      height: 14px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .hp-bar {
+      height: 100%;
+      background: var(--success);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .hp-text {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .buff-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+      min-height: 20px;
+    }
+
+    .buff-tag {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+
+    /* サイコロ表示 */
+    .dice-arena {
+      text-align: center;
+      padding: 14px 10px;
+      background: #0b1120;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 10px 0;
+    }
+
+    .die {
+      width: 62px;
+      height: 62px;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      user-select: none;
+    }
+
+    .die.pin { color: #dc2626; }
+
+    .die.rolling {
+      animation: shake 0.25s infinite;
+    }
+
+    @keyframes shake {
+      0% { transform: rotate(0deg) scale(1.05); }
+      25% { transform: rotate(-10deg) scale(1.05); }
+      75% { transform: rotate(10deg) scale(1.05); }
+      100% { transform: rotate(0deg) scale(1.05); }
+    }
+
+    .role-display {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+      min-height: 1.6em;
+    }
+
+    /* アイテム選択 & 使用 */
+    .item-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .item-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .item-option.selected {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .item-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .item-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .battle-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .battle-item-btn {
+      padding: 8px 6px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 54px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+    }
+
+    .battle-item-btn.used {
+      border-color: var(--border);
+      opacity: 0.35;
+      text-decoration: line-through;
+    }
+
+    /* ログ & トースト */
+    .log-box {
+      max-height: 160px;
+      overflow-y: auto;
+      background: #0b1120;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+    }
+
+    .log-entry {
+      margin-bottom: 5px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #1e293b;
+    }
+
+    .effect-banner {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid var(--success);
+      color: #6ee7b7;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-content {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .admin-panel {
+      border: 2px solid var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+    }
+  </style>
 </head>
 <body>
-<h1>🎲 チンチロバトル PvP</h1>
-<div id="app"></div>
-<details class="card"><summary>ルール</summary>
-HP5、先に相手のHPを0にしたら勝ち。毎ラウンド、先行・後行を交互に決め(1ラウンド目は部屋の作成者)、先行→後行の順に構え(攻め/守り)を選んで振ります(目なしは最大3回)。後行は先行の出目を見てから構えを選べます。強い役の側が勝ち、同じ強さなら先行の勝ち。<br>
-基本ダメージ:普通の目1/シゴロ2/アラシ3/ピンゾロ5。<br>先行(そのターンの人)が勝つと、基本ダメージ×(自分が攻めなら2)×(相手が守りなら½・切り上げ)。<br>先行が負けると反撃を受けます:相手が普通の目なら守り0・攻め1、シゴロ2/アラシ3/ピンゾロ5。<br>ヒフミ(1-2-3)は自動で負け、相手が与える(自分が受ける)ダメージが2倍。</details>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-const FIREBASE_CONFIG={
-  databaseURL:"https://tintiro-5593d-default-rtdb.firebaseio.com",
-  projectId:"tintiro-5593d"
-};
-const $=id=>document.getElementById(id);
-const app=$('app');
-const faces='⚀⚁⚂⚃⚄⚅';
-let db=null,ref=null,me=null,code=null,unsub=null,last=null;
-function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){return null}}
-function evalHand(d){
-  const s=[...d].sort((a,b)=>a-b);
-  if(s[0]==1&&s[2]==1)return{n:'ピンゾロ',r:100,b:5};
-  if(s[0]==s[2])return{n:'アラシ('+s[0]+')',r:80+s[0],b:3};
-  if(s.join('')=='456')return{n:'シゴロ',r:70,b:2};
-  if(s.join('')=='123')return{n:'ヒフミ',r:-1,b:2,hifumi:true};
-  if(s[0]==s[1])return{n:'目 '+s[2],r:10+s[2],b:1};
-  if(s[1]==s[2])return{n:'目 '+s[0],r:10+s[0],b:1};
-  return{n:'目なし',r:0,b:0,none:true};
-}
-const other=x=>x=='a'?'b':'a';
-function hearts(v){let s='';for(let i=1;i<=5;i++)s+=v>=i?'❤️':(v>=i-0.5?'💔':'🖤');return s+' '+v}
-function lobby(msg){
-  app.innerHTML=`<div class="card c"><div>友達と対戦する部屋を作る</div>
-  <div class="btns"><button id="mkF">部屋を作成</button></div></div>
-  <div class="card c"><div>友達の部屋コードで参加</div>
-  <div class="btns"><input id="cd" inputmode="numeric" maxlength="4" placeholder="1234"><button id="jn">参加</button></div></div>
-  <div id="msg">${msg||''}</div>`;
-  $('mkF').onclick=()=>create();
-  $('jn').onclick=()=>join($('cd').value.trim());
-}
-function fresh(){return{phase:'wait',F:null,hp:{a:5,b:5},round:1,step:'order',st1:null,st2:null,d1:null,d2:null,t1:0,t2:0,msg:'',log:[]}}
-async function create(){
-  code=String(1000+Math.floor(Math.random()*9000));me='a';
-  try{await db.doc('chinchiro/'+code).set(fresh())}catch(e){return lobby('作成できませんでした(Firebaseの設定とルールを確認してください)')}
-  ss('cc',code+':a');watch();
-}
-async function join(c){
-  if(!/^\d{4}$/.test(c))return lobby('4桁のコードを入力してください');
-  try{
-    const r=db.doc('chinchiro/'+c),s=await r.get();
-    if(!s.exists)return lobby('部屋が見つかりません');
-    if(s.data().phase!='wait')return lobby('その部屋は満員です');
-    await r.update({phase:'play'});
-  }catch(e){return lobby('参加できませんでした(Firebaseの設定とルールを確認してください)')}
-  code=c;me='b';ss('cc',c+':b');watch();
-}
-function watch(){
-  ref=db.doc('chinchiro/'+code);
-  if(unsub)unsub();
-  unsub=ref.onSnapshot(s=>{if(s.exists){last=s.data();render(last)}},()=>lobby('接続エラー'));
-}
-function nm(x){return x==me?'あなた':'相手'}
-function rowFor(s,who,n){
-  const d=s['d'+n],st=s['st'+n];
-  const h=d?evalHand(d):null;
-  return `<div class="card"><div class="row"><b>${nm(who)}(${n==1?'先行':'後行'})</b><span>${st?(st=='atk'?'⚔️攻め':'🛡️守り'):''}</span></div>
-  <div class="dice">${d?d.map(x=>faces[x-1]).join(' '):'🎲🎲🎲'}</div><div>${h?h.n:''}${h&&h.none&&s['t'+n]<3?'(振り直し)':''}</div></div>`;
-}
-function render(s){
-  if(s.phase=='wait'){
-    app.innerHTML=`<div class="card c"><div>友達にこのコードを伝えてください</div><div class="code">${code}</div><div class="c">参加を待っています…</div></div>`;
-    return;
-  }
-  if(s.step=='order'&&s.phase=='play'){
-    const ch=s.round%2==1?'a':'b';
-    const bt=ch==me?'<button data-a="first">先行にする</button><button class="alt" data-a="second">後行にする</button>':'';
-    app.innerHTML=`<div class="card row"><div>あなた<div class="hp">${hearts(s.hp[me])}</div></div><div style="text-align:right">相手<div class="hp">${hearts(s.hp[other(me)])}</div></div></div><div id="msg">R${s.round}:${ch==me?'あなたが先行・後行を決めます':'相手が先行・後行を決めています…'}</div><div class="btns">${bt}</div><div class="card" id="log">${(s.log||[]).map(x=>'<div>'+x.replace(/[<>&]/g,'')+'</div>').join('')}</div>`;
-    app.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
-    return;
-  }
-  const F=s.F,S=other(F),you=me,opp=other(me);
-  let h=`<div class="card row"><div>あなた<div class="hp">${hearts(s.hp[you])}</div></div><div style="text-align:right">相手<div class="hp">${hearts(s.hp[opp])}</div></div></div>`;
-  h+=rowFor(s,F,1)+rowFor(s,S,2);
-  let actor=null,btns='',m=s.msg||'';
-  const step=s.step;
-  if(s.phase=='over'){
-    m=(s.hp[you]<=0?'あなたの負け…':'あなたの勝ち!🎉')+' '+(s.msg||'');
-    if(me=='a')btns='<button data-a="again">もう一度</button>';
-  }else{
-    if(step=='stance1')actor=F;else if(step=='roll1')actor=F;else if(step=='stance2')actor=S;else if(step=='roll2')actor=S;else actor=F;
-    const who=actor==me;
-    if(step=='result'){m=s.msg;if(who)btns='<button data-a="next">次のラウンドへ</button>';else m+='(先行の操作待ち)';}
-    else if(who){
-      if(step.startsWith('stance'))btns='<button data-a="atk">⚔️ 攻め(与ダメ×2)</button><button class="alt" data-a="def">🛡️ 守り(被ダメ×½)</button>';
-      else btns='<button data-a="roll">🎲 振る'+(s['t'+step[4]]>0?'('+(s['t'+step[4]]+1)+'回目)':'')+'</button>';
-      m='あなたの番:'+(step.startsWith('stance')?'構えを選択':'サイコロを振る');
-    }else m=nm(actor)+'の番を待っています…';
-  }
-  h+=`<div id="msg">R${s.round}:${m}</div><div class="btns">${btns}</div><div class="card" id="log">${(s.log||[]).map(x=>'<div>'+x.replace(/[<>&]/g,'')+'</div>').join('')}</div>`;
-  app.innerHTML=h;
-  app.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
-}
-async function act(a){
-  const s=last,F=s.F,S=other(F);
-  let u={};
-  try{
-    if(a=='first'||a=='second'){
-      u={F:a=='first'?me:other(me),step:'stance1'};
-    }else if(a=='atk'||a=='def'){
-      const n=s.step=='stance1'?1:2;
-      u={['st'+n]:a,step:'roll'+n,['t'+n]:0};
-    }else if(a=='roll'){
-      const n=s.step=='roll1'?1:2;
-      const d=[0,0,0].map(()=>1+Math.floor(Math.random()*6));
-      const t=s['t'+n]+1,h=evalHand(d);
-      u={['d'+n]:d,['t'+n]:t};
-      if(!h.none||t>=3){
-        if(n==1)u.step='stance2';
-        else Object.assign(u,resolve(s,d));
+  <div class="container">
+    <header>
+      <h1>🎲 チンチロバトル PvP</h1>
+      <div class="header-btns">
+        <button class="btn-sm" onclick="toggleModal('rulesModal', true)">ルール</button>
+        <button class="btn-sm" id="adminOpenBtn" onclick="toggleModal('adminModal', true)">管理</button>
+      </div>
+    </header>
+
+    <!-- 接続ステータス -->
+    <div id="connStatus" style="font-size:0.78rem; color:var(--muted); margin-bottom:8px; text-align:right;">
+      Firebase接続中...
+    </div>
+
+    <!-- 画面1: ロビー（ルーム作成・参加） -->
+    <section id="lobbySection" class="card">
+      <h2>対戦ルーム作成 / 参加</h2>
+      <label style="font-size:0.85rem; color:var(--muted);">プレイヤー名</label>
+      <input type="text" id="playerNameInput" maxlength="12" placeholder="名前を入力（例：たろう）" />
+
+      <button class="btn-primary" style="width:100%; margin-bottom:14px;" onclick="createRoom()">
+        新しくルームを作成する（4桁コード発行）
+      </button>
+
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <label style="font-size:0.85rem; color:var(--muted);">4桁のルームコードで参加</label>
+        <div class="row">
+          <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" style="margin-bottom:0; text-align:center; font-size:1.2rem; letter-spacing:4px;" />
+          <button class="btn-info" onclick="joinRoom()">参加する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 画面2: 準備フェーズ（アイテム3つ選択・準備完了） -->
+    <section id="prepSection" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">ルーム: <span id="prepRoomCode" style="letter-spacing:3px; color:#fff;">----</span></h2>
+        <button class="btn-sm btn-danger" onclick="leaveRoom()">退出</button>
+      </div>
+
+      <div style="background:#0f172a; padding:10px; border-radius:10px; margin-bottom:12px; font-size:0.88rem;">
+        <div>あなた: <strong id="prepMyName">-</strong> <span id="prepMyReady" class="badge">選択中</span></div>
+        <div style="margin-top:4px;">相手: <strong id="prepOppName">待機中...</strong> <span id="prepOppReady" class="badge">待機</span></div>
+      </div>
+
+      <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+        ※選んだ3つはバトル中に各1回ずつ使用可能（組み合わせ可）
+      </p>
+      <div id="itemSelectList" class="item-grid"></div>
+
+      <button id="readyBtn" class="btn-success" style="width:100%; margin-top:14px;" disabled onclick="toggleReady()">
+        準備完了にする
+      </button>
+    </section>
+
+    <!-- 画面3: バトルフェーズ -->
+    <section id="battleSection" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:0.85rem; color:var(--muted);">
+          ルーム: <strong id="battleRoomCode" style="color:#fff;">----</strong> / ラウンド <strong id="roundNum">1</strong>
+        </span>
+        <button class="btn-sm btn-danger" onclick="leaveRoom()">退出</button>
+      </div>
+
+      <!-- 効果発動バナー -->
+      <div id="effectBanner" class="effect-banner hidden"></div>
+
+      <!-- 双方のHP・ステータス -->
+      <div class="status-grid">
+        <div id="myBox" class="player-box">
+          <div class="player-name">
+            <span id="myBattleName">自分</span>
+            <span id="myTurnOrder" class="badge">-</span>
+          </div>
+          <div class="hp-bar-wrap"><div id="myHpBar" class="hp-bar" style="width:100%;"></div></div>
+          <div class="hp-text">HP: <span id="myHp">20</span> / 20</div>
+          <div id="myBuffs" class="buff-tags"></div>
+        </div>
+
+        <div id="oppBox" class="player-box">
+          <div class="player-name">
+            <span id="oppBattleName">相手</span>
+            <span id="oppTurnOrder" class="badge">-</span>
+          </div>
+          <div class="hp-bar-wrap"><div id="oppHpBar" class="hp-bar" style="width:100%;"></div></div>
+          <div class="hp-text">HP: <span id="oppHp">20</span> / 20</div>
+          <div id="oppBuffs" class="buff-tags"></div>
+        </div>
+      </div>
+
+      <!-- サイコロアリーナ -->
+      <div class="dice-arena">
+        <div id="turnPrompt" style="font-size:0.9rem; font-weight:700; margin-bottom:4px;">待機中...</div>
+        <div style="font-size:0.78rem; color:var(--muted);" id="subPrompt">-</div>
+
+        <div class="dice-row">
+          <div class="die" id="die0">?</div>
+          <div class="die" id="die1">?</div>
+          <div class="die" id="die2">?</div>
+        </div>
+
+        <div class="role-display" id="roleDisplay">-</div>
+        <div style="font-size:0.8rem; color:var(--muted);" id="rollCountInfo">残り振り直し: -</div>
+      </div>
+
+      <!-- 操作コントロール -->
+      <div id="actionCard" class="card">
+        <!-- 構え選択 -->
+        <div id="stanceControls" class="hidden">
+          <div style="font-size:0.88rem; font-weight:700; margin-bottom:8px; text-align:center;">
+            構えを選択してください
+          </div>
+          <div class="row">
+            <button class="btn-danger" onclick="selectStance('attack')">⚔️ 攻め（与ダメ2倍）</button>
+            <button class="btn-info" onclick="selectStance('defend')">🛡️ 守り（被ダメ半減）</button>
+          </div>
+        </div>
+
+        <!-- サイコロ振るボタン -->
+        <div id="rollControls" class="hidden">
+          <button id="rollBtn" class="btn-primary" style="width:100%; font-size:1.1rem; padding:14px;" onclick="rollDice()">
+            🎲 サイコロを振る
+          </button>
+        </div>
+
+        <!-- 勝敗終了時 -->
+        <div id="gameOverControls" class="hidden" style="text-align:center;">
+          <h2 id="winnerText" style="font-size:1.3rem; margin-bottom:10px;">決着！</h2>
+          <button class="btn-success" style="width:100%;" onclick="rematchReset()">
+            もう一度アイテムを選んで再戦する
+          </button>
+        </div>
+
+        <!-- 手持ちアイテム使用パネル -->
+        <div id="myItemsPanel" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+          <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">
+            所持アイテム（タップで使用・各1回まで）
+          </div>
+          <div id="battleItemBtns" class="battle-items"></div>
+        </div>
+      </div>
+
+      <!-- バトルログ -->
+      <div class="card">
+        <h2>バトルログ</h2>
+        <div id="battleLog" class="log-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ルールモーダル -->
+  <div id="rulesModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('rulesModal',false)">
+    <div class="modal-content">
+      <h2 style="margin-top:0; color:var(--accent);">🎲 チンチロバトル PvP ルール</h2>
+      <ul style="padding-left:18px; font-size:0.86rem; space-y:6px;">
+        <li><strong>HP20</strong>からスタート。先に相手を0にした方が勝利。</li>
+        <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者が先行）。</li>
+        <li>先行が「攻め / 守り」を選んで最大3回サイコロを振り、その後、<strong>後行が先行の出目を見てから</strong>「攻め / 守り」を選んで振ります。</li>
+        <li><strong>役の強さ &amp; 基本ダメージ：</strong><br>
+          ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
+        <li><strong>先行勝利時：</strong> 基本ダメージ × (自分攻めなら2) × (相手守りなら1/2・切り上げ)</li>
+        <li><strong>先行敗北時（反撃）：</strong> 相手が普通の目なら(相手守り0・攻め1)、シゴロ2 / アラシ3 / ピンゾロ5。自分がヒフミなら2倍。</li>
+        <li><strong>アイテム：</strong> 開始前に3つ選択。使用すると即消費され、組み合わせ使用も可能。</li>
+      </ul>
+      <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
+    </div>
+  </div>
+
+  <!-- 管理者モーダル -->
+  <div id="adminModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('adminModal',false)">
+    <div class="modal-content admin-panel">
+      <h2 style="margin-top:0; color:var(--danger);">🔐 管理者専用パネル</h2>
+
+      <!-- 未ログイン時 -->
+      <div id="adminLoginForm">
+        <p style="font-size:0.82rem; color:var(--muted);">
+          管理者アカウント（Firebase Auth）でログインしてください。
+        </p>
+        <input type="email" id="adminEmail" placeholder="管理者メールアドレス" autocomplete="username" />
+        <input type="password" id="adminPassword" placeholder="パスワード" autocomplete="current-password" />
+        <button class="btn-danger" style="width:100%;" onclick="adminLogin()">管理者ログイン</button>
+        <div id="adminLoginMsg" style="font-size:0.8rem; color:var(--danger); margin-top:6px;"></div>
+      </div>
+
+      <!-- 管理者ログイン済み時 -->
+      <div id="adminControlForm" class="hidden">
+        <p style="font-size:0.82rem; color:#6ee7b7;">
+          ✅ 管理者認証済み (UID一致)
+        </p>
+
+        <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:12px; cursor:pointer;">
+          <input type="checkbox" id="cheatEnabledCheck" style="width:20px; height:20px;" onchange="saveAdminCheat()" />
+          サイコロ出目操作を有効化 (ON/OFF)
+        </label>
+
+        <div style="font-size:0.85rem; margin-bottom:6px;">次の出目を指定（3つのサイコロ）：</div>
+        <div class="row" style="margin-bottom:12px;">
+          <select id="cheatD1"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          <select id="cheatD2"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          <select id="cheatD3"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <button class="btn-sm" onclick="setQuickCheat(1,1,1)">ピンゾロ</button>
+          <button class="btn-sm" onclick="setQuickCheat(4,5,6)">シゴロ</button>
+          <button class="btn-sm" onclick="setQuickCheat(1,2,3)">ヒフミ</button>
+        </div>
+
+        <button class="btn-primary" style="width:100%; margin-bottom:8px;" onclick="saveAdminCheat()">
+          出目設定をデータベースに反映
+        </button>
+        <button class="btn-sm" style="width:100%;" onclick="adminLogout()">管理者ログアウト</button>
+      </div>
+
+      <button class="btn-sm" style="width:100%; margin-top:10px;" onclick="toggleModal('adminModal',false)">閉じる</button>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // ==========================================
+    // 1. Firebase 初期設定
+    // ※Firebaseコンソールの「プロジェクトの設定」から取得した apiKey 等を設定してください
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "tintiro-5593d.firebaseapp.com",
+      databaseURL: "https://tintiro-5593d-default-rtdb.firebaseio.com",
+      projectId: "tintiro-5593d",
+      storageBucket: "tintiro-5593d.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    const ADMIN_UID = "Mbx9cVrvOChLfzP4JYGZUpLso6a2";
+    const MAX_HP = 20;
+
+    // 7種類のアイテム定義
+    const ITEMS = {
+      prob_shigoro: {
+        id: "prob_shigoro",
+        name: "① 確率ジゴロ",
+        short: "確率ジゴロ",
+        desc: "次のロールでシゴロ(456)が出る確率が大幅アップ(約45%)"
+      },
+      force_hifumi: {
+        id: "force_hifumi",
+        name: "② 強制ヒフミ",
+        short: "強制ヒフミ",
+        desc: "次の自分のロール出目を確実に1・2・3にする"
+      },
+      heal_10: {
+        id: "heal_10",
+        name: "③ HP10回復",
+        short: "HP10回復",
+        desc: "即座に自分のHPを10回復する（最大HP20）"
+      },
+      nullify_dmg: {
+        id: "nullify_dmg",
+        name: "④ ダメージ無効",
+        short: "ダメ無効",
+        desc: "次に相手から受けるダメージを1回だけ0にする"
+      },
+      double_atk: {
+        id: "double_atk",
+        name: "⑤ 攻撃力2倍",
+        short: "攻撃2倍(3T)",
+        desc: "3ラウンドの間、自分が与えるダメージが2倍になる"
+      },
+      even_dice: {
+        id: "even_dice",
+        name: "⑥ 偶数サイコロ",
+        short: "偶数ダイス",
+        desc: "次のロールの出目が2・4・6のみになる（アラシ狙い）"
+      },
+      odd_dice: {
+        id: "odd_dice",
+        name: "⑦ 奇数サイコロ",
+        short: "奇数ダイス",
+        desc: "次のロールの出目が1・3・5のみになる（ピンゾロ狙い）"
       }
-    }else if(a=='next'){
-      u={round:s.round+1,step:'order',F:null,st1:null,st2:null,d1:null,d2:null,t1:0,t2:0,msg:''};
-    }else if(a=='again'){
-      const f=fresh(s.F);f.phase='play';u=f;
+    };
+
+    // アプリ状態
+    let currentUser = null;
+    let isAdmin = false;
+    let currentRoomCode = null;
+    let myRoleKey = null; // "p1" or "p2"
+    let roomListener = null;
+    let cheatListener = null;
+    let latestRoomData = null;
+    let selectedPrepItems = [];
+    let adminCheatCache = { enabled: false, dice: [1, 1, 1] };
+
+    // ==========================================
+    // 2. 認証・初期化
+    // ==========================================
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        try {
+          await auth.signInAnonymously();
+        } catch (e) {
+          document.getElementById("connStatus").textContent = "⚠️ Firebase接続エラー: 設定を確認してください";
+          console.error(e);
+        }
+        return;
+      }
+
+      currentUser = user;
+      isAdmin = (user.uid === ADMIN_UID);
+      document.getElementById("connStatus").textContent =
+        isAdmin ? "🟢 接続完了（管理者モード）" : `🟢 接続完了 (ID: ${user.uid.slice(0, 6)})`;
+
+      updateAdminUI();
+      listenAdminCheat();
+    });
+
+    function listenAdminCheat() {
+      if (cheatListener) db.ref("admin/cheat").off("value", cheatListener);
+      cheatListener = db.ref("admin/cheat").on("value", (snap) => {
+        const val = snap.val();
+        if (val) {
+          adminCheatCache = {
+            enabled: !!val.enabled,
+            dice: Array.isArray(val.dice) && val.dice.length === 3 ? val.dice.map(Number) : [1, 1, 1]
+          };
+          if (isAdmin) {
+            document.getElementById("cheatEnabledCheck").checked = adminCheatCache.enabled;
+            document.getElementById("cheatD1").value = adminCheatCache.dice[0];
+            document.getElementById("cheatD2").value = adminCheatCache.dice[1];
+            document.getElementById("cheatD3").value = adminCheatCache.dice[2];
+          }
+        }
+      });
     }
-    await ref.update(u);
-  }catch(e){lobby('通信エラー')}
-}
-function resolve(s,d2){
-  const F=s.F,S=other(F);
-  const h1=evalHand(s.d1),h2=evalHand(d2);
-  const ownerWins=h1.r>=h2.r;const win=ownerWins?F:S,lose=other(win);
-  const H={[F]:h1,[S]:h2},ST={[F]:s.st1,[S]:s.st2};
-  let dmg;
-  if(ownerWins){dmg=Math.ceil(Math.max(H[F].b,H[S].hifumi?1:0)*(ST[F]=='atk'?2:1)*(ST[S]=='def'?0.5:1));if(H[S].hifumi)dmg*=2}
-  else{const b=H[S].b;dmg=b>=2?b:(ST[F]=='atk'?1:0);if(H[F].hifumi)dmg=Math.max(dmg,1)*2}
-  const hp={...s.hp};hp[lose]=Math.max(0,hp[lose]-dmg);
-  const wn=x=>x=='a'?'Aさん':'Bさん';
-  const msg=`${wn(win)}の勝ち(${H[win].n} vs ${H[lose].n}) ${wn(lose)}に${dmg}ダメージ`+(H[F].hifumi||H[S].hifumi?' ※ヒフミ2倍':'')+(ownerWins?'':' ※反撃');
-  const log=[`R${s.round} ${msg}`,...(s.log||[])].slice(0,8);
-  return{hp,msg,log,step:'result',phase:(hp.a<=0||hp.b<=0)?'over':'play'};
-}
-(async()=>{
-  try{
-    if(!FIREBASE_CONFIG.databaseURL)throw 0;
-    firebase.initializeApp(FIREBASE_CONFIG);
-    const fdb=firebase.database();
-    db={doc:p=>{const r=fdb.ref(p);return{
-      get:async()=>{const x=await r.once('value');return{exists:x.exists(),data:()=>x.val()}},
-      set:d=>r.set(d),update:d=>r.update(d),
-      onSnapshot:(cb,er)=>{const f=r.on('value',x=>cb({exists:x.exists(),data:()=>x.val()}),er);return()=>r.off('value',f)}
-    }}};
-  }catch(e){db=null}
-  if(!db){app.innerHTML='<div class="card c">Firebaseの設定が未入力です。ファイル上部のFIREBASE_CONFIGを書き換えてください。</div>';return}
-  const sv=ss('cc');
-  if(sv){const p=sv.split(':');code=p[0];me=p[1];watch();return}
-  lobby();
-})();
+
+    // ==========================================
+    // 3. 管理者専用機能
+    // ==========================================
+    function updateAdminUI() {
+      const loginForm = document.getElementById("adminLoginForm");
+      const ctrlForm = document.getElementById("adminControlForm");
+      if (isAdmin) {
+        loginForm.classList.add("hidden");
+        ctrlForm.classList.remove("hidden");
+      } else {
+        loginForm.classList.remove("hidden");
+        ctrlForm.classList.add("hidden");
+      }
+    }
+
+    async function adminLogin() {
+      const email = document.getElementById("adminEmail").value.trim();
+      const pass = document.getElementById("adminPassword").value;
+      const msg = document.getElementById("adminLoginMsg");
+      msg.textContent = "";
+
+      if (!email || !pass) {
+        msg.textContent = "メールアドレスとパスワードを入力してください。";
+        return;
+      }
+      try {
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        if (cred.user.uid !== ADMIN_UID) {
+          msg.textContent = "権限がありません（管理者UID不一致）。";
+          await auth.signOut();
+        }
+      } catch (e) {
+        msg.textContent = "ログイン失敗: " + e.message;
+      }
+    }
+
+    async function adminLogout() {
+      await auth.signOut();
+    }
+
+    function setQuickCheat(d1, d2, d3) {
+      document.getElementById("cheatD1").value = d1;
+      document.getElementById("cheatD2").value = d2;
+      document.getElementById("cheatD3").value = d3;
+      document.getElementById("cheatEnabledCheck").checked = true;
+      saveAdminCheat();
+    }
+
+    async function saveAdminCheat() {
+      if (!isAdmin) return;
+      const enabled = document.getElementById("cheatEnabledCheck").checked;
+      const dice = [
+        Number(document.getElementById("cheatD1").value),
+        Number(document.getElementById("cheatD2").value),
+        Number(document.getElementById("cheatD3").value)
+      ];
+      try {
+        await db.ref("admin/cheat").set({
+          enabled,
+          dice,
+          updatedBy: currentUser.uid,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        alert(`管理者設定を更新しました: ${enabled ? "ON (" + dice.join("-") + ")" : "OFF"}`);
+      } catch (e) {
+        alert("保存エラー（Databaseルールを確認してください）: " + e.message);
+      }
+    }
+
+    // ==========================================
+    // 4. ルーム作成・参加・準備フェーズ
+    // ==========================================
+    function getPlayerName() {
+      const v = document.getElementById("playerNameInput").value.trim();
+      return v || "プレイヤー";
+    }
+
+    async function createRoom() {
+      if (!currentUser) return alert("Firebase接続待機中です。");
+      const name = getPlayerName();
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const roomRef = db.ref(`chinchiro/${code}`);
+
+      const snap = await roomRef.once("value");
+      if (snap.exists()) return createRoom(); // 重複時は再生成
+
+      const initialData = {
+        status: "prep",
+        round: 1,
+        firstPlayer: "p1",
+        turnPlayer: "p1",
+        phase: "stance", // stance -> roll
+        rollsLeft: 3,
+        dice: [1, 1, 1],
+        lastBanner: "",
+        winner: null,
+        p1: createPlayerState(currentUser.uid, name),
+        p2: null,
+        logs: ["ルームを作成しました。相手の参加を待っています..."]
+      };
+
+      await roomRef.set(initialData);
+      myRoleKey = "p1";
+      enterRoom(code);
+    }
+
+    async function joinRoom() {
+      if (!currentUser) return alert("Firebase接続待機中です。");
+      const code = document.getElementById("roomCodeInput").value.trim();
+      if (!/^\d{4}$/.test(code)) return alert("4桁の数字を入力してください。");
+
+      const roomRef = db.ref(`chinchiro/${code}`);
+      const snap = await roomRef.once("value");
+      if (!snap.exists()) return alert("ルームが見つかりません。");
+
+      const data = snap.val();
+      const name = getPlayerName();
+
+      if (data.p1 && data.p1.uid === currentUser.uid) {
+        myRoleKey = "p1";
+      } else if (data.p2 && data.p2.uid === currentUser.uid) {
+        myRoleKey = "p2";
+      } else if (!data.p2) {
+        myRoleKey = "p2";
+        await roomRef.child("p2").set(createPlayerState(currentUser.uid, name));
+        await pushLog(code, `${name} がルームに参加しました！`);
+      } else {
+        return alert("このルームは満員です。");
+      }
+
+      enterRoom(code);
+    }
+
+    function createPlayerState(uid, name) {
+      return {
+        uid,
+        name,
+        hp: MAX_HP,
+        ready: false,
+        items: [],
+        usedItems: {},
+        stance: null,
+        roundResult: null,
+        buffs: {
+          doubleAtkTurns: 0,
+          nullifyDmg: false,
+          nextProbShigoro: false,
+          nextForceHifumi: false,
+          nextParity: null // "even" | "odd" | null
+        }
+      };
+    }
+
+    function enterRoom(code) {
+      currentRoomCode = code;
+      selectedPrepItems = [];
+      renderItemSelector();
+
+      if (roomListener) db.ref(`chinchiro/${code}`).off("value", roomListener);
+      roomListener = db.ref(`chinchiro/${code}`).on("value", (snap) => {
+        if (!snap.exists()) {
+          alert("ルームが解散されました。");
+          resetToLobby();
+          return;
+        }
+        latestRoomData = snap.val();
+        renderRoom(latestRoomData);
+      });
+    }
+
+    async function leaveRoom() {
+      if (currentRoomCode && roomListener) {
+        db.ref(`chinchiro/${currentRoomCode}`).off("value", roomListener);
+      }
+      resetToLobby();
+    }
+
+    function resetToLobby() {
+      currentRoomCode = null;
+      myRoleKey = null;
+      latestRoomData = null;
+      document.getElementById("lobbySection").classList.remove("hidden");
+      document.getElementById("prepSection").classList.add("hidden");
+      document.getElementById("battleSection").classList.add("hidden");
+    }
+
+    function renderItemSelector() {
+      const list = document.getElementById("itemSelectList");
+      list.innerHTML = "";
+      Object.values(ITEMS).forEach((item) => {
+        const isSel = selectedPrepItems.includes(item.id);
+        const div = document.createElement("div");
+        div.className = "item-option" + (isSel ? " selected" : "");
+        div.innerHTML = `
+          <div>
+            <div class="item-title">${item.name}</div>
+            <div class="item-desc">${item.desc}</div>
+          </div>
+          <div style="font-size:1.2rem;">${isSel ? "✅" : "⬜"}</div>
+        `;
+        div.onclick = () => togglePrepItem(item.id);
+        list.appendChild(div);
+      });
+
+      document.getElementById("selectedCount").textContent = selectedPrepItems.length;
+      document.getElementById("readyBtn").disabled = (selectedPrepItems.length !== 3);
+    }
+
+    function togglePrepItem(itemId) {
+      if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) {
+        return; // 準備完了後は変更ロック
+      }
+      const idx = selectedPrepItems.indexOf(itemId);
+      if (idx >= 0) {
+        selectedPrepItems.splice(idx, 1);
+      } else {
+        if (selectedPrepItems.length >= 3) {
+          alert("アイテムは3つまで選択できます。");
+          return;
+        }
+        selectedPrepItems.push(itemId);
+      }
+      renderItemSelector();
+    }
+
+    async function toggleReady() {
+      if (!currentRoomCode || !myRoleKey || selectedPrepItems.length !== 3) return;
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const me = latestRoomData[myRoleKey];
+      const nextReady = !me.ready;
+
+      await roomRef.child(myRoleKey).update({
+        items: selectedPrepItems,
+        ready: nextReady,
+        usedItems: {}
+      });
+
+      // 両者準備完了ならゲーム開始
+      const snap = await roomRef.once("value");
+      const data = snap.val();
+      if (data.p1 && data.p2 && data.p1.ready && data.p2.ready && data.status === "prep") {
+        await roomRef.update({
+          status: "battle",
+          round: 1,
+          firstPlayer: "p1",
+          turnPlayer: "p1",
+          phase: "stance",
+          rollsLeft: 3,
+          lastBanner: "⚔️ バトル開始！先行プレイヤーは構えを選んでください",
+          logs: [...(data.logs || []), "=== バトル開始！ ==="]
+        });
+      }
+    }
+
+    // ==========================================
+    // 5. アイテム使用処理（組み合わせ・矛盾解消対応）
+    // ==========================================
+    async function useItem(itemId) {
+      if (!latestRoomData || latestRoomData.status !== "battle") return;
+      const me = latestRoomData[myRoleKey];
+      const used = me.usedItems || {};
+      if (used[itemId]) return;
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const buffs = Object.assign({
+        doubleAtkTurns: 0,
+        nullifyDmg: false,
+        nextProbShigoro: false,
+        nextForceHifumi: false,
+        nextParity: null
+      }, me.buffs || {});
+
+      let newHp = me.hp;
+      let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用！`;
+
+      switch (itemId) {
+        case "prob_shigoro":
+          buffs.nextProbShigoro = true;
+          // 矛盾解消：強制ヒフミや奇数/偶数制限と同時使用された場合は確率ジゴロを優先し矛盾フラグを解除
+          if (buffs.nextForceHifumi || buffs.nextParity) {
+            buffs.nextForceHifumi = false;
+            buffs.nextParity = null;
+            bannerMsg += "（出目制限を上書きしてシゴロ確率UP！）";
+          } else {
+            bannerMsg += "（次のロールでシゴロ率UP）";
+          }
+          break;
+
+        case "force_hifumi":
+          buffs.nextForceHifumi = true;
+          // 矛盾解消：他出目操作をクリア
+          buffs.nextProbShigoro = false;
+          buffs.nextParity = null;
+          bannerMsg += "（次の出
 </script>
 </body>
 </html>
