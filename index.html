@@ -35,14 +35,10 @@ HP5、先に相手のHPを0にしたら勝ち。毎ラウンド、先行・後�
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-// ▼ Firebaseコンソールで作ったプロジェクトの設定に書き換えてください
 const FIREBASE_CONFIG={
-  apiKey:"YOUR_API_KEY",
-  authDomain:"YOUR_PROJECT.firebaseapp.com",
-  databaseURL:"https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId:"YOUR_PROJECT"
+  databaseURL:"https://tintiro-5593d-default-rtdb.firebaseio.com",
+  projectId:"tintiro-5593d"
 };
-// ▲ ここまで
 const $=id=>document.getElementById(id);
 const app=$('app');
 const faces='⚀⚁⚂⚃⚄⚅';
@@ -173,7 +169,7 @@ function resolve(s,d2){
 }
 (async()=>{
   try{
-    if(FIREBASE_CONFIG.apiKey.startsWith('YOUR'))throw 0;
+    if(!FIREBASE_CONFIG.databaseURL)throw 0;
     firebase.initializeApp(FIREBASE_CONFIG);
     const fdb=firebase.database();
     db={doc:p=>{const r=fdb.ref(p);return{
