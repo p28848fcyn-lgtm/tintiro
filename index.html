@@ -14,6 +14,7 @@
       --danger: #ef4444;
       --success: #10b981;
       --info: #3b82f6;
+      --purple: #a855f7;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #475569;
@@ -32,12 +33,15 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
       line-height: 1.5;
       padding-bottom: env(safe-area-inset-bottom, 20px);
+      overflow-x: hidden;
     }
 
     .container {
       max-width: 540px;
       margin: 0 auto;
       padding: 12px;
+      position: relative;
+      z-index: 1;
     }
 
     header {
@@ -89,6 +93,7 @@
     .btn-danger { background: var(--danger); }
     .btn-success { background: var(--success); color: #0f172a; }
     .btn-info { background: var(--info); }
+    .btn-purple { background: var(--purple); color: #fff; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
 
     .card {
@@ -130,6 +135,48 @@
       display: none !important;
     }
 
+    /* 画面を横切る野次（弾幕レイヤー） */
+    #yajiStage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 90;
+    }
+
+    .yaji-item {
+      position: absolute;
+      left: 100%;
+      white-space: nowrap;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #fff;
+      text-shadow:
+        -1px -1px 0 #000,
+         1px -1px 0 #000,
+        -1px  1px 0 #000,
+         1px  1px 0 #000,
+         0 2px 8px rgba(0, 0, 0, 0.75);
+      animation: flyAcross var(--dur, 5.5s) linear forwards;
+      will-change: transform;
+    }
+
+    .yaji-author {
+      font-size: 0.78rem;
+      color: #fde047;
+      margin-right: 4px;
+      font-weight: 700;
+    }
+
+    @keyframes flyAcross {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(calc(-100vw - 120%));
+      }
+    }
+
     /* ステータスバー */
     .status-grid {
       display: grid;
@@ -168,6 +215,7 @@
 
     .badge-first { background: var(--accent); color: #000; }
     .badge-second { background: var(--info); color: #fff; }
+    .badge-spec { background: var(--purple); color: #fff; }
 
     .hp-bar-wrap {
       width: 100%;
@@ -389,6 +437,9 @@
   </style>
 </head>
 <body>
+  <!-- 野次が画面を横切るアニメーション用レイヤー -->
+  <div id="yajiStage" aria-hidden="true"></div>
+
   <div class="container">
     <header>
       <h1>🎲 チンチロバトル PvP</h1>
@@ -404,10 +455,10 @@
       Firebase接続中...
     </div>
 
-    <!-- 画面1: ロビー（ルーム作成・参加） -->
+    <!-- 画面1: ロビー（ルーム作成・参加・観戦） -->
     <section id="lobbySection" class="card">
-      <h2>対戦ルーム作成 / 参加</h2>
-      <label style="font-size:0.85rem; color:var(--muted);">プレイヤー名</label>
+      <h2>対戦ルーム作成 / 参加 / 観戦</h2>
+      <label style="font-size:0.85rem; color:var(--muted);">あなたの名前（観戦時の表示名にもなります）</label>
       <input type="text" id="playerNameInput" maxlength="12" placeholder="名前を入力（例：たろう）" />
 
       <button class="btn-primary" style="width:100%; margin-bottom:14px;" onclick="createRoom()">
@@ -415,10 +466,11 @@
       </button>
 
       <div style="border-top:1px solid var(--border); padding-top:12px;">
-        <label style="font-size:0.85rem; color:var(--muted);">4桁のルームコードで参加</label>
+        <label style="font-size:0.85rem; color:var(--muted);">4桁のルームコードで対戦参加 または 観戦</label>
+        <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" style="text-align:center; font-size:1.2rem; letter-spacing:4px;" />
         <div class="row">
-          <input type="text" id="roomCodeInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="1234" style="margin-bottom:0; text-align:center; font-size:1.2rem; letter-spacing:4px;" />
-          <button class="btn-info" onclick="joinRoom()">参加する</button>
+          <button class="btn-info" onclick="joinRoom()">対戦に参加</button>
+          <button class="btn-purple" onclick="spectateRoom()">👀 観戦する</button>
         </div>
       </div>
     </section>
@@ -431,26 +483,33 @@
       </div>
 
       <div style="background:#0f172a; padding:10px; border-radius:10px; margin-bottom:12px; font-size:0.88rem;">
-        <div>あなた: <strong id="prepMyName">-</strong> <span id="prepMyReady" class="badge">選択中</span></div>
-        <div style="margin-top:4px;">相手: <strong id="prepOppName">待機中...</strong> <span id="prepOppReady" class="badge">待機</span></div>
+        <div>プレイヤー1: <strong id="prepP1Name">待機中...</strong> <span id="prepP1Ready" class="badge">選択中</span></div>
+        <div style="margin-top:4px;">プレイヤー2: <strong id="prepP2Name">待機中...</strong> <span id="prepP2Ready" class="badge">待機</span></div>
       </div>
 
-      <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-        ※選んだ3つはバトル中に各1回ずつ使用可能（組み合わせ可）
-      </p>
-      <div id="itemSelectList" class="item-grid"></div>
+      <div id="prepPlayerControls">
+        <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
+        <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+          ※選んだ3つはバトル中に各1回ずつ使用可能（組み合わせ可）
+        </p>
+        <div id="itemSelectList" class="item-grid"></div>
 
-      <button id="readyBtn" class="btn-success" style="width:100%; margin-top:14px;" disabled onclick="toggleReady()">
-        準備完了にする
-      </button>
+        <button id="readyBtn" class="btn-success" style="width:100%; margin-top:14px;" disabled onclick="toggleReady()">
+          準備完了にする
+        </button>
+      </div>
+
+      <div id="prepSpectatorNotice" class="hidden" style="background:rgba(168,85,247,0.14); border:1px solid var(--purple); padding:10px; border-radius:10px; font-size:0.85rem; text-align:center;">
+        👀 観戦モードで入室中。両プレイヤーの準備完了を待っています...
+      </div>
     </section>
 
-    <!-- 画面3: バトルフェーズ -->
+    <!-- 画面3: バトル / 観戦フェーズ -->
     <section id="battleSection" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="font-size:0.85rem; color:var(--muted);">
           ルーム: <strong id="battleRoomCode" style="color:#fff;">----</strong> / ラウンド <strong id="roundNum">1</strong>
+          <span id="spectatorBadge" class="badge badge-spec hidden" style="margin-left:4px;">👀 観戦中</span>
         </span>
         <button class="btn-sm btn-danger" onclick="leaveRoom()">退出</button>
       </div>
@@ -460,24 +519,24 @@
 
       <!-- 双方のHP・ステータス -->
       <div class="status-grid">
-        <div id="myBox" class="player-box">
+        <div id="leftBox" class="player-box">
           <div class="player-name">
-            <span id="myBattleName">自分</span>
-            <span id="myTurnOrder" class="badge">-</span>
+            <span id="leftBattleName">P1</span>
+            <span id="leftTurnOrder" class="badge">-</span>
           </div>
-          <div class="hp-bar-wrap"><div id="myHpBar" class="hp-bar" style="width:100%;"></div></div>
-          <div class="hp-text">HP: <span id="myHp">20</span> / 20</div>
-          <div id="myBuffs" class="buff-tags"></div>
+          <div class="hp-bar-wrap"><div id="leftHpBar" class="hp-bar" style="width:100%;"></div></div>
+          <div class="hp-text">HP: <span id="leftHp">20</span> / 20</div>
+          <div id="leftBuffs" class="buff-tags"></div>
         </div>
 
-        <div id="oppBox" class="player-box">
+        <div id="rightBox" class="player-box">
           <div class="player-name">
-            <span id="oppBattleName">相手</span>
-            <span id="oppTurnOrder" class="badge">-</span>
+            <span id="rightBattleName">P2</span>
+            <span id="rightTurnOrder" class="badge">-</span>
           </div>
-          <div class="hp-bar-wrap"><div id="oppHpBar" class="hp-bar" style="width:100%;"></div></div>
-          <div class="hp-text">HP: <span id="oppHp">20</span> / 20</div>
-          <div id="oppBuffs" class="buff-tags"></div>
+          <div class="hp-bar-wrap"><div id="rightHpBar" class="hp-bar" style="width:100%;"></div></div>
+          <div class="hp-text">HP: <span id="rightHp">20</span> / 20</div>
+          <div id="rightBuffs" class="buff-tags"></div>
         </div>
       </div>
 
@@ -496,9 +555,8 @@
         <div style="font-size:0.8rem; color:var(--muted);" id="rollCountInfo">残り振り直し: -</div>
       </div>
 
-      <!-- 操作コントロール -->
+      <!-- 操作コントロール（プレイヤー用） -->
       <div id="actionCard" class="card">
-        <!-- 構え選択 -->
         <div id="stanceControls" class="hidden">
           <div style="font-size:0.88rem; font-weight:700; margin-bottom:8px; text-align:center;">
             構えを選択してください
@@ -509,27 +567,42 @@
           </div>
         </div>
 
-        <!-- サイコロ振るボタン -->
         <div id="rollControls" class="hidden">
           <button id="rollBtn" class="btn-primary" style="width:100%; font-size:1.1rem; padding:14px;" onclick="rollDice()">
             🎲 サイコロを振る
           </button>
         </div>
 
-        <!-- 勝敗終了時 -->
         <div id="gameOverControls" class="hidden" style="text-align:center;">
           <h2 id="winnerText" style="font-size:1.3rem; margin-bottom:10px;">決着！</h2>
-          <button class="btn-success" style="width:100%;" onclick="rematchReset()">
+          <button id="rematchBtn" class="btn-success" style="width:100%;" onclick="rematchReset()">
             もう一度アイテムを選んで再戦する
           </button>
         </div>
 
-        <!-- 手持ちアイテム使用パネル -->
+        <div id="spectatorStatusBox" class="hidden" style="text-align:center; font-size:0.88rem; color:#d8b4fe;">
+          👀 観戦モード：対戦の進行をリアルタイム表示中
+        </div>
+
         <div id="myItemsPanel" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
           <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">
             所持アイテム（タップで使用・各1回まで）
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
+        </div>
+      </div>
+
+      <!-- 野次送信カード（観戦者・プレイヤーともに送信可能） -->
+      <div class="card" style="border-color:var(--purple);">
+        <h2 style="color:#d8b4fe;">📣 画面に野次を飛ばす</h2>
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" id="yajiInput" maxlength="40" placeholder="野次を入力（例：そこは攻めだろ！、ヒフミ来い！）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter')sendYaji()" />
+          <button class="btn-purple" style="flex:0 0 auto;" onclick="sendYaji()">飛ばす</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-sm" onclick="sendQuickYaji('そこは攻めだろ！')">そこは攻めだろ！</button>
+          <button class="btn-sm" onclick="sendQuickYaji('ピンゾロ来い！！')">ピンゾロ来い！！</button>
+          <button class="btn-sm" onclick="sendQuickYaji('ドンマイw')">ドンマイw</button>
         </div>
       </div>
 
@@ -553,7 +626,7 @@
           ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
         <li><strong>先行勝利時：</strong> 基本ダメージ × (自分攻めなら2) × (相手守りなら1/2・切り上げ)</li>
         <li><strong>先行敗北時（反撃）：</strong> 相手が普通の目なら(相手守り0・攻め1)、シゴロ2 / アラシ3 / ピンゾロ5。自分がヒフミなら2倍。</li>
-        <li><strong>アイテム：</strong> 開始前に3つ選択。使用すると即消費され、組み合わせ使用も可能。</li>
+        <li><strong>観戦＆野次：</strong> 4桁コードで観戦でき、送信した野次が画面を右から左へ横切ります。</li>
       </ul>
       <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
     </div>
@@ -564,7 +637,6 @@
     <div class="modal-content admin-panel">
       <h2 style="margin-top:0; color:var(--danger);">🔐 管理者専用パネル</h2>
 
-      <!-- 未ログイン時 -->
       <div id="adminLoginForm">
         <p style="font-size:0.82rem; color:var(--muted);">
           管理者アカウント（Firebase Auth）でログインしてください。
@@ -575,13 +647,11 @@
         <div id="adminLoginMsg" style="font-size:0.8rem; color:var(--danger); margin-top:6px;"></div>
       </div>
 
-      <!-- 管理者ログイン済み時 -->
       <div id="adminControlForm" class="hidden">
         <p style="font-size:0.8rem; color:#6ee7b7; margin-top:0;">
           ✅ 管理者認証済み（設定はこの端末のlocalStorageに保存されます）
         </p>
 
-        <!-- 1. 出目・回数指定チート -->
         <div class="admin-section" style="border-top:none; padding-top:0; margin-top:0;">
           <h3>🎲 自分の出目＆発動回数指定（相手には非共有）</h3>
           <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px; cursor:pointer;">
@@ -612,9 +682,8 @@
           <div id="cheatSaveStatus" style="font-size:0.75rem; color:#6ee7b7; text-align:right;"></div>
         </div>
 
-        <!-- 2. リアルタイムバトル操作（ルーム参加中のみ有効） -->
         <div class="admin-section">
-          <h3>⚡ バトル直接操作（ルーム入室中のみ）</h3>
+          <h3>⚡ バトル直接操作（プレイヤー入室中のみ）</h3>
           <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">HPを直接設定（0〜20）：</div>
           <div class="row" style="margin-bottom:6px;">
             <input type="number" id="adminMyHpInput" min="0" max="20" value="20" style="margin-bottom:0;" />
@@ -672,7 +741,6 @@
     const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
     const MAX_HP = 20;
 
-    // 7種類のアイテム定義
     const ITEMS = {
       prob_shigoro: {
         id: "prob_shigoro",
@@ -722,15 +790,16 @@
     let currentUser = null;
     let isAdmin = false;
     let currentRoomCode = null;
-    let myRoleKey = null; // "p1" or "p2"
+    let myRoleKey = null; // "p1" | "p2" | "spectator"
     let roomListener = null;
+    let yajiListener = null;
+    let roomEnteredAt = 0;
     let latestRoomData = null;
     let selectedPrepItems = [];
 
-    // ローカル保存される管理者チート設定
     let localCheat = {
       enabled: false,
-      rollIndex: 1, // 1, 2, 3
+      rollIndex: 1,
       dice: [1, 1, 1]
     };
 
@@ -757,6 +826,10 @@
 
       updateAdminUI();
     });
+
+    function isSpectator() {
+      return myRoleKey === "spectator";
+    }
 
     // ==========================================
     // 3. 管理者専用機能（localStorage保存・相手非共有）
@@ -861,9 +934,8 @@
       await auth.signOut();
     }
 
-    // 管理者リアルタイム操作：HP変更
     async function adminSetHp(target) {
-      if (!isAdmin || !currentRoomCode || !latestRoomData) return alert("バトル中のルームに入っていません。");
+      if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
       if (!latestRoomData[targetKey]) return;
 
@@ -881,9 +953,8 @@
       await pushLog(currentRoomCode, `[システム] ${latestRoomData[targetKey].name} のHPが ${val} になりました。`);
     }
 
-    // 管理者リアルタイム操作：直接ダメージ
     async function adminDealDamage(target) {
-      if (!isAdmin || !currentRoomCode || !latestRoomData) return alert("バトル中のルームに入っていません。");
+      if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
       const targetPlayer = latestRoomData[targetKey];
       if (!targetPlayer) return;
@@ -905,19 +976,23 @@
       await pushLog(currentRoomCode, `${targetPlayer.name} に ${dmg} ダメージ！（残りHP: ${nextHp}）`);
     }
 
-    // 管理者リアルタイム操作：自分アイテム復活
     async function adminResetMyItems() {
-      if (!isAdmin || !currentRoomCode || !latestRoomData) return alert("バトル中のルームに入っていません。");
+      if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({ usedItems: {} });
       alert("自分の手持ちアイテムをすべて使用可能に戻しました。");
     }
 
     // ==========================================
-    // 4. ルーム作成・参加・準備フェーズ
+    // 4. ルーム作成・参加・観戦・準備フェーズ
     // ==========================================
     function getPlayerName() {
       const v = document.getElementById("playerNameInput").value.trim();
       return v || "プレイヤー";
+    }
+
+    function getSpectatorName() {
+      const v = document.getElementById("playerNameInput").value.trim();
+      return v || "観戦者";
     }
 
     async function createRoom() {
@@ -975,12 +1050,29 @@
           await roomRef.child("p2").set(createPlayerState(currentUser.uid, name));
           await pushLog(code, `${name} がルームに参加しました！`);
         } else {
-          return alert("このルームは満員です。");
+          return alert("このルームは2人満員です。「観戦する」から観戦できます。");
         }
 
         enterRoom(code);
       } catch (e) {
         alert("参加に失敗しました: " + e.message);
+      }
+    }
+
+    async function spectateRoom() {
+      if (!currentUser) return alert("Firebase接続待機中です。");
+      const code = document.getElementById("roomCodeInput").value.trim();
+      if (!/^\d{4}$/.test(code)) return alert("4桁のルームコードを入力してください。");
+
+      const roomRef = db.ref(`chinchiro/${code}`);
+      try {
+        const snap = await roomRef.once("value");
+        if (!snap.exists()) return alert("ルームが見つかりません。");
+
+        myRoleKey = "spectator";
+        enterRoom(code);
+      } catch (e) {
+        alert("観戦の開始に失敗しました: " + e.message);
       }
     }
 
@@ -1007,6 +1099,7 @@
     function enterRoom(code) {
       currentRoomCode = code;
       selectedPrepItems = [];
+      roomEnteredAt = Date.now();
       renderItemSelector();
 
       if (roomListener) db.ref(`chinchiro/${code}`).off("value", roomListener);
@@ -1019,11 +1112,88 @@
         latestRoomData = snap.val();
         renderRoom(latestRoomData);
       });
+
+      listenYaji(code);
+    }
+
+    // ==========================================
+    // 5. 観戦者の野次（画面を横切るアニメーション）
+    // ==========================================
+    function listenYaji(code) {
+      if (yajiListener) db.ref(`chinchiro/${code}/yaji`).off("child_added", yajiListener);
+      yajiListener = db.ref(`chinchiro/${code}/yaji`).limitToLast(20).on("child_added", (snap) => {
+        const item = snap.val();
+        if (!item || !item.text) return;
+        // 入室以前や古すぎる野次は流さない（直近送信分を即座に流す）
+        if (item.createdAt && item.createdAt < roomEnteredAt - 2000) return;
+        spawnFlyingYaji(item.author || "観戦者", item.text);
+      });
+    }
+
+    async function sendYaji() {
+      if (!currentRoomCode || !currentUser) return;
+      const input = document.getElementById("yajiInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      await postYajiText(text);
+    }
+
+    async function sendQuickYaji(text) {
+      if (!currentRoomCode || !currentUser) return;
+      await postYajiText(text);
+    }
+
+    async function postYajiText(text) {
+      const author = isSpectator() ? getSpectatorName() : getPlayerName();
+      const now = Date.now();
+      roomEnteredAt = Math.min(roomEnteredAt, now - 1000);
+      try {
+        await db.ref(`chinchiro/${currentRoomCode}/yaji`).push({
+          author,
+          text,
+          createdAt: now
+        });
+      } catch (e) {
+        alert("野次の送信に失敗しました: " + e.message);
+      }
+    }
+
+    function spawnFlyingYaji(author, text) {
+      const stage = document.getElementById("yajiStage");
+      if (!stage) return;
+
+      const el = document.createElement("div");
+      el.className = "yaji-item";
+
+      // 画面上部〜中央付近の重なりにくい高さに配置
+      const topPct = 10 + Math.random() * 52;
+      const duration = 4.6 + Math.random() * 2.2;
+      el.style.top = `${topPct}%`;
+      el.style.setProperty("--dur", `${duration.toFixed(1)}s`);
+
+      const authorSpan = document.createElement("span");
+      authorSpan.className = "yaji-author";
+      authorSpan.textContent = `[${author}]`;
+
+      const msgSpan = document.createElement("span");
+      msgSpan.textContent = ` ${text}`;
+
+      el.appendChild(authorSpan);
+      el.appendChild(msgSpan);
+      stage.appendChild(el);
+
+      setTimeout(() => {
+        el.remove();
+      }, (duration + 0.5) * 1000);
     }
 
     async function leaveRoom() {
       if (currentRoomCode && roomListener) {
         db.ref(`chinchiro/${currentRoomCode}`).off("value", roomListener);
+      }
+      if (currentRoomCode && yajiListener) {
+        db.ref(`chinchiro/${currentRoomCode}/yaji`).off("child_added", yajiListener);
       }
       resetToLobby();
     }
@@ -1032,6 +1202,7 @@
       currentRoomCode = null;
       myRoleKey = null;
       latestRoomData = null;
+      document.getElementById("yajiStage").innerHTML = "";
       document.getElementById("lobbySection").classList.remove("hidden");
       document.getElementById("prepSection").classList.add("hidden");
       document.getElementById("battleSection").classList.add("hidden");
@@ -1060,6 +1231,7 @@
     }
 
     function togglePrepItem(itemId) {
+      if (isSpectator()) return;
       if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) {
         return;
       }
@@ -1077,7 +1249,7 @@
     }
 
     async function toggleReady() {
-      if (!currentRoomCode || !myRoleKey || selectedPrepItems.length !== 3) return;
+      if (isSpectator() || !currentRoomCode || !myRoleKey || selectedPrepItems.length !== 3) return;
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const me = latestRoomData[myRoleKey];
       const nextReady = !me.ready;
@@ -1105,10 +1277,10 @@
     }
 
     // ==========================================
-    // 5. アイテム使用処理（組み合わせ・矛盾解消対応）
+    // 6. アイテム使用処理
     // ==========================================
     async function useItem(itemId) {
-      if (!latestRoomData || latestRoomData.status !== "battle") return;
+      if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       const me = latestRoomData[myRoleKey];
       const used = me.usedItems || {};
       if (used[itemId]) return;
@@ -1187,10 +1359,10 @@
     }
 
     // ==========================================
-    // 6. チンチロ進行・出目生成・役判定・ダメージ計算
+    // 7. チンチロ進行・出目生成・役判定・ダメージ計算
     // ==========================================
     async function selectStance(stance) {
-      if (!latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
+      if (isSpectator() || !latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
       if (latestRoomData.phase !== "stance") return;
 
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
@@ -1206,8 +1378,8 @@
     }
 
     function generateDiceForPlayer(buffs, rollAttemptNumber) {
-      // 1. 管理者ローカルチート判定（自分自身のロール かつ 指定した回数［1/2/3投目］のみ発動）
       if (
+        !isSpectator() &&
         isAdmin &&
         localCheat &&
         localCheat.enabled &&
@@ -1217,7 +1389,7 @@
         return {
           dice: [...localCheat.dice],
           consumedBuffs: { ...buffs, nextForceHifumi: false, nextProbShigoro: false, nextParity: null },
-          note: "" // 相手には通常の出目として見せるため専用バナーは出さない
+          note: ""
         };
       }
 
@@ -1280,7 +1452,7 @@
     }
 
     async function rollDice() {
-      if (!latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
+      if (isSpectator() || !latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
       if (latestRoomData.phase !== "roll") return;
 
       const rollBtn = document.getElementById("rollBtn");
@@ -1296,7 +1468,6 @@
       const oppKey = myRoleKey === "p1" ? "p2" : "p1";
       const opp = data[oppKey];
 
-      // 今回の投目番号（1回目, 2回目, 3回目）
       const rollAttemptNumber = 4 - data.rollsLeft;
       const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, rollAttemptNumber);
       const evalRes = evaluateDice(dice);
@@ -1448,7 +1619,7 @@
     }
 
     async function rematchReset() {
-      if (!currentRoomCode || !latestRoomData) return;
+      if (isSpectator() || !currentRoomCode || !latestRoomData) return;
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const p1 = latestRoomData.p1;
       const p2 = latestRoomData.p2;
@@ -1481,7 +1652,7 @@
     }
 
     // ==========================================
-    // 7. 画面描画（UI同期）
+    // 8. 画面描画（UI同期）
     // ==========================================
     function renderRoom(data) {
       document.getElementById("lobbySection").classList.add("hidden");
@@ -1499,29 +1670,37 @@
 
     function renderPrep(data) {
       document.getElementById("prepRoomCode").textContent = currentRoomCode;
-      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
-      const me = data[myRoleKey];
-      const opp = data[oppKey];
+      const p1 = data.p1;
+      const p2 = data.p2;
 
-      document.getElementById("prepMyName").textContent = me ? me.name : "-";
-      document.getElementById("prepMyReady").textContent = me?.ready ? "準備完了！" : "選択中";
-      document.getElementById("prepMyReady").style.background = me?.ready ? "var(--success)" : "var(--panel-light)";
-      document.getElementById("prepMyReady").style.color = me?.ready ? "#000" : "#fff";
+      document.getElementById("prepP1Name").textContent = p1 ? p1.name : "待機中...";
+      document.getElementById("prepP1Ready").textContent = p1?.ready ? "準備完了！" : "選択中";
+      document.getElementById("prepP1Ready").style.background = p1?.ready ? "var(--success)" : "var(--panel-light)";
+      document.getElementById("prepP1Ready").style.color = p1?.ready ? "#000" : "#fff";
 
-      document.getElementById("prepOppName").textContent = opp ? opp.name : "相手の参加待ち...";
-      document.getElementById("prepOppReady").textContent = opp ? (opp.ready ? "準備完了！" : "選択中") : "未参加";
-      document.getElementById("prepOppReady").style.background = opp?.ready ? "var(--success)" : "var(--panel-light)";
-      document.getElementById("prepOppReady").style.color = opp?.ready ? "#000" : "#fff";
+      document.getElementById("prepP2Name").textContent = p2 ? p2.name : "相手の参加待ち...";
+      document.getElementById("prepP2Ready").textContent = p2 ? (p2.ready ? "準備完了！" : "選択中") : "未参加";
+      document.getElementById("prepP2Ready").style.background = p2?.ready ? "var(--success)" : "var(--panel-light)";
+      document.getElementById("prepP2Ready").style.color = p2?.ready ? "#000" : "#fff";
 
-      const readyBtn = document.getElementById("readyBtn");
-      readyBtn.textContent = me?.ready ? "準備完了をキャンセル" : "準備完了にする";
-      readyBtn.className = me?.ready ? "btn-danger" : "btn-success";
-      readyBtn.disabled = !me?.ready && selectedPrepItems.length !== 3;
+      if (isSpectator()) {
+        document.getElementById("prepPlayerControls").classList.add("hidden");
+        document.getElementById("prepSpectatorNotice").classList.remove("hidden");
+      } else {
+        document.getElementById("prepPlayerControls").classList.remove("hidden");
+        document.getElementById("prepSpectatorNotice").classList.add("hidden");
+        const me = data[myRoleKey];
+        const readyBtn = document.getElementById("readyBtn");
+        readyBtn.textContent = me?.ready ? "準備完了をキャンセル" : "準備完了にする";
+        readyBtn.className = me?.ready ? "btn-danger" : "btn-success";
+        readyBtn.disabled = !me?.ready && selectedPrepItems.length !== 3;
+      }
     }
 
     function renderBattle(data) {
       document.getElementById("battleRoomCode").textContent = currentRoomCode;
       document.getElementById("roundNum").textContent = data.round || 1;
+      document.getElementById("spectatorBadge").classList.toggle("hidden", !isSpectator());
 
       const banner = document.getElementById("effectBanner");
       if (data.lastBanner) {
@@ -1531,12 +1710,13 @@
         banner.classList.add("hidden");
       }
 
-      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
-      const me = data[myRoleKey];
-      const opp = data[oppKey];
+      const leftKey = isSpectator() || myRoleKey === "p1" ? "p1" : "p2";
+      const rightKey = leftKey === "p1" ? "p2" : "p1";
+      const leftP = data[leftKey];
+      const rightP = data[rightKey];
 
-      renderPlayerCard("my", me, myRoleKey === data.firstPlayer, data.turnPlayer === myRoleKey && data.status === "battle");
-      renderPlayerCard("opp", opp, oppKey === data.firstPlayer, data.turnPlayer === oppKey && data.status === "battle");
+      renderPlayerCard("left", leftP, leftKey === data.firstPlayer, data.turnPlayer === leftKey && data.status === "battle");
+      renderPlayerCard("right", rightP, rightKey === data.firstPlayer, data.turnPlayer === rightKey && data.status === "battle");
 
       const dice = data.dice || [1, 1, 1];
       dice.forEach((v, i) => {
@@ -1553,11 +1733,14 @@
       const stanceCtrl = document.getElementById("stanceControls");
       const rollCtrl = document.getElementById("rollControls");
       const overCtrl = document.getElementById("gameOverControls");
+      const specBox = document.getElementById("spectatorStatusBox");
+      const myItemsPanel = document.getElementById("myItemsPanel");
+
       stanceCtrl.classList.add("hidden");
       rollCtrl.classList.add("hidden");
       overCtrl.classList.add("hidden");
+      specBox.classList.add("hidden");
 
-      const isMyTurn = (data.turnPlayer === myRoleKey);
       const turnPlayerObj = data[data.turnPlayer];
 
       if (data.status === "finished") {
@@ -1566,9 +1749,11 @@
         document.getElementById("subPrompt").textContent = `${winName} の勝利です`;
         document.getElementById("winnerText").textContent = `🏆 ${winName} の勝利！`;
         overCtrl.classList.remove("hidden");
+        document.getElementById("rematchBtn").classList.toggle("hidden", isSpectator());
       } else {
+        const isMyTurn = !isSpectator() && (data.turnPlayer === myRoleKey);
         document.getElementById("turnPrompt").textContent =
-          isMyTurn ? "🔥 あなたのターンです！" : `⏳ ${turnPlayerObj?.name} のターンです`;
+          isMyTurn ? "🔥 あなたのターンです！" : `⏳ ${turnPlayerObj?.name || "-"} のターンです`;
 
         if (data.phase === "stance") {
           const firstResText = (data.firstPlayer !== data.turnPlayer && data[data.firstPlayer]?.roundResult)
@@ -1584,24 +1769,34 @@
             document.getElementById("rollBtn").disabled = false;
           }
         }
+
+        if (isSpectator()) {
+          specBox.classList.remove("hidden");
+        }
       }
 
-      const itemBtns = document.getElementById("battleItemBtns");
-      itemBtns.innerHTML = "";
-      const myItems = me?.items || [];
-      const usedMap = me?.usedItems || {};
+      if (isSpectator()) {
+        myItemsPanel.classList.add("hidden");
+      } else {
+        myItemsPanel.classList.remove("hidden");
+        const me = data[myRoleKey];
+        const itemBtns = document.getElementById("battleItemBtns");
+        itemBtns.innerHTML = "";
+        const myItems = me?.items || [];
+        const usedMap = me?.usedItems || {};
 
-      myItems.forEach((id) => {
-        const item = ITEMS[id];
-        if (!item) return;
-        const isUsed = !!usedMap[id];
-        const btn = document.createElement("button");
-        btn.className = "battle-item-btn" + (isUsed ? " used" : "");
-        btn.disabled = isUsed || data.status !== "battle";
-        btn.innerHTML = `<span>${item.short}</span><span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
-        btn.onclick = () => useItem(id);
-        itemBtns.appendChild(btn);
-      });
+        myItems.forEach((id) => {
+          const item = ITEMS[id];
+          if (!item) return;
+          const isUsed = !!usedMap[id];
+          const btn = document.createElement("button");
+          btn.className = "battle-item-btn" + (isUsed ? " used" : "");
+          btn.disabled = isUsed || data.status !== "battle";
+          btn.innerHTML = `<span>${item.short}</span><span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
+          btn.onclick = () => useItem(id);
+          itemBtns.appendChild(btn);
+        });
+      }
 
       const logBox = document.getElementById("battleLog");
       const logs = data.logs || [];
