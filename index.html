@@ -105,15 +105,15 @@
       color: var(--accent);
     }
 
-    input[type="text"], input[type="email"], input[type="password"], select {
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0f172a;
       color: var(--text);
       font-size: 1rem;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .row {
@@ -351,11 +351,11 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.75);
+      background: rgba(0,0,0,0.78);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 100;
     }
 
@@ -366,13 +366,25 @@
       padding: 16px;
       width: 100%;
       max-width: 460px;
-      max-height: 85vh;
+      max-height: 88vh;
       overflow-y: auto;
     }
 
     .admin-panel {
       border: 2px solid var(--danger);
-      background: rgba(239, 68, 68, 0.08);
+      background: #1a1218;
+    }
+
+    .admin-section {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+
+    .admin-section h3 {
+      font-size: 0.88rem;
+      margin: 0 0 8px;
+      color: #fca5a5;
     }
   </style>
 </head>
@@ -382,7 +394,8 @@
       <h1>🎲 チンチロバトル PvP</h1>
       <div class="header-btns">
         <button class="btn-sm" onclick="toggleModal('rulesModal', true)">ルール</button>
-        <button class="btn-sm" id="adminOpenBtn" onclick="toggleModal('adminModal', true)">管理</button>
+        <button class="btn-sm hidden" id="adminOpenBtn" style="background:var(--danger);" onclick="toggleModal('adminModal', true)">管理</button>
+        <button class="btn-sm" id="adminLoginOpenBtn" onclick="toggleModal('adminModal', true)">認証</button>
       </div>
     </header>
 
@@ -564,32 +577,68 @@
 
       <!-- 管理者ログイン済み時 -->
       <div id="adminControlForm" class="hidden">
-        <p style="font-size:0.82rem; color:#6ee7b7;">
-          ✅ 管理者認証済み (UID一致)
+        <p style="font-size:0.8rem; color:#6ee7b7; margin-top:0;">
+          ✅ 管理者認証済み（設定はこの端末のlocalStorageに保存されます）
         </p>
 
-        <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:12px; cursor:pointer;">
-          <input type="checkbox" id="cheatEnabledCheck" style="width:20px; height:20px;" onchange="saveAdminCheat()" />
-          サイコロ出目操作を有効化 (ON/OFF)
-        </label>
+        <!-- 1. 出目・回数指定チート -->
+        <div class="admin-section" style="border-top:none; padding-top:0; margin-top:0;">
+          <h3>🎲 自分の出目＆発動回数指定（相手には非共有）</h3>
+          <label style="display:flex; align-items:center; gap:8px; font-weight:700; margin-bottom:10px; cursor:pointer;">
+            <input type="checkbox" id="cheatEnabledCheck" style="width:20px; height:20px;" onchange="saveLocalCheat()" />
+            出目指定チートを有効化 (ON/OFF)
+          </label>
 
-        <div style="font-size:0.85rem; margin-bottom:6px;">次の出目を指定（3つのサイコロ）：</div>
-        <div class="row" style="margin-bottom:12px;">
-          <select id="cheatD1"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
-          <select id="cheatD2"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
-          <select id="cheatD3"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          <div style="font-size:0.82rem; margin-bottom:4px;">何回目の振りで出すか（3回のうち）：</div>
+          <select id="cheatRollIndex" onchange="saveLocalCheat()">
+            <option value="1">1回目の振りで出す</option>
+            <option value="2">2回目の振りで出す</option>
+            <option value="3">3回目の振りで出す</option>
+          </select>
+
+          <div style="font-size:0.82rem; margin-bottom:4px;">指定する3つのサイコロの出目：</div>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="cheatD1" onchange="saveLocalCheat()"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+            <select id="cheatD2" onchange="saveLocalCheat()"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+            <select id="cheatD3" onchange="saveLocalCheat()"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+          </div>
+
+          <div class="row" style="margin-bottom:6px;">
+            <button class="btn-sm" onclick="setQuickCheat(1,1,1)">ピンゾロ</button>
+            <button class="btn-sm" onclick="setQuickCheat(6,6,6)">アラシ6</button>
+            <button class="btn-sm" onclick="setQuickCheat(4,5,6)">シゴロ</button>
+            <button class="btn-sm" onclick="setQuickCheat(1,2,3)">ヒフミ</button>
+          </div>
+          <div id="cheatSaveStatus" style="font-size:0.75rem; color:#6ee7b7; text-align:right;"></div>
         </div>
 
-        <div class="row" style="margin-bottom:10px;">
-          <button class="btn-sm" onclick="setQuickCheat(1,1,1)">ピンゾロ</button>
-          <button class="btn-sm" onclick="setQuickCheat(4,5,6)">シゴロ</button>
-          <button class="btn-sm" onclick="setQuickCheat(1,2,3)">ヒフミ</button>
+        <!-- 2. リアルタイムバトル操作（ルーム参加中のみ有効） -->
+        <div class="admin-section">
+          <h3>⚡ バトル直接操作（ルーム入室中のみ）</h3>
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">HPを直接設定（0〜20）：</div>
+          <div class="row" style="margin-bottom:6px;">
+            <input type="number" id="adminMyHpInput" min="0" max="20" value="20" style="margin-bottom:0;" />
+            <button class="btn-sm btn-success" onclick="adminSetHp('me')">自分HP変更</button>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input type="number" id="adminOppHpInput" min="0" max="20" value="20" style="margin-bottom:0;" />
+            <button class="btn-sm btn-danger" onclick="adminSetHp('opp')">相手HP変更</button>
+          </div>
+
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">即時ダメージを与える：</div>
+          <div class="row" style="margin-bottom:8px;">
+            <input type="number" id="adminDmgInput" min="1" max="20" value="5" style="margin-bottom:0;" />
+            <button class="btn-sm btn-danger" onclick="adminDealDamage('opp')">相手にダメージ</button>
+            <button class="btn-sm" onclick="adminDealDamage('me')">自分にダメージ</button>
+          </div>
+
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">アイテム状態操作：</div>
+          <div class="row">
+            <button class="btn-sm btn-info" onclick="adminResetMyItems()">自分アイテム使用済を復活</button>
+          </div>
         </div>
 
-        <button class="btn-primary" style="width:100%; margin-bottom:8px;" onclick="saveAdminCheat()">
-          出目設定をデータベースに反映
-        </button>
-        <button class="btn-sm" style="width:100%;" onclick="adminLogout()">管理者ログアウト</button>
+        <button class="btn-sm" style="width:100%; margin-top:12px;" onclick="adminLogout()">管理者ログアウト</button>
       </div>
 
       <button class="btn-sm" style="width:100%; margin-top:10px;" onclick="toggleModal('adminModal',false)">閉じる</button>
@@ -620,6 +669,7 @@
     const db = firebase.database();
 
     const ADMIN_UID = "Mbx9cVrvOChLfzP4JYGZUpLso6a2";
+    const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
     const MAX_HP = 20;
 
     // 7種類のアイテム定義
@@ -674,14 +724,21 @@
     let currentRoomCode = null;
     let myRoleKey = null; // "p1" or "p2"
     let roomListener = null;
-    let cheatListener = null;
     let latestRoomData = null;
     let selectedPrepItems = [];
-    let adminCheatCache = { enabled: false, dice: [1, 1, 1] };
+
+    // ローカル保存される管理者チート設定
+    let localCheat = {
+      enabled: false,
+      rollIndex: 1, // 1, 2, 3
+      dice: [1, 1, 1]
+    };
 
     // ==========================================
     // 2. 認証・初期化
     // ==========================================
+    loadLocalCheat();
+
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
         try {
@@ -699,42 +756,83 @@
         isAdmin ? "🟢 接続完了（管理者モード）" : `🟢 接続完了 (ID: ${user.uid.slice(0, 6)})`;
 
       updateAdminUI();
-      listenAdminCheat();
     });
 
-    function listenAdminCheat() {
-      if (cheatListener) db.ref("admin/cheat").off("value", cheatListener);
-      cheatListener = db.ref("admin/cheat").on("value", (snap) => {
-        const val = snap.val();
-        if (val) {
-          adminCheatCache = {
-            enabled: !!val.enabled,
-            dice: Array.isArray(val.dice) && val.dice.length === 3 ? val.dice.map(Number) : [1, 1, 1]
+    // ==========================================
+    // 3. 管理者専用機能（localStorage保存・相手非共有）
+    // ==========================================
+    function loadLocalCheat() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CHEAT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          localCheat = {
+            enabled: !!parsed.enabled,
+            rollIndex: [1, 2, 3].includes(Number(parsed.rollIndex)) ? Number(parsed.rollIndex) : 1,
+            dice: Array.isArray(parsed.dice) && parsed.dice.length === 3 ? parsed.dice.map(Number) : [1, 1, 1]
           };
-          if (isAdmin) {
-            document.getElementById("cheatEnabledCheck").checked = adminCheatCache.enabled;
-            document.getElementById("cheatD1").value = adminCheatCache.dice[0];
-            document.getElementById("cheatD2").value = adminCheatCache.dice[1];
-            document.getElementById("cheatD3").value = adminCheatCache.dice[2];
-          }
         }
-      }, (err) => {
-        console.warn("admin/cheat read warning:", err.message);
-      });
+      } catch (e) {
+        console.warn("localStorage load failed:", e);
+      }
+      syncCheatInputs();
     }
 
-    // ==========================================
-    // 3. 管理者専用機能
-    // ==========================================
+    function syncCheatInputs() {
+      document.getElementById("cheatEnabledCheck").checked = localCheat.enabled;
+      document.getElementById("cheatRollIndex").value = String(localCheat.rollIndex);
+      document.getElementById("cheatD1").value = String(localCheat.dice[0]);
+      document.getElementById("cheatD2").value = String(localCheat.dice[1]);
+      document.getElementById("cheatD3").value = String(localCheat.dice[2]);
+    }
+
+    function saveLocalCheat() {
+      if (!isAdmin) return;
+      localCheat = {
+        enabled: document.getElementById("cheatEnabledCheck").checked,
+        rollIndex: Number(document.getElementById("cheatRollIndex").value),
+        dice: [
+          Number(document.getElementById("cheatD1").value),
+          Number(document.getElementById("cheatD2").value),
+          Number(document.getElementById("cheatD3").value)
+        ]
+      };
+      try {
+        localStorage.setItem(LOCAL_CHEAT_KEY, JSON.stringify(localCheat));
+        const st = document.getElementById("cheatSaveStatus");
+        st.textContent = localCheat.enabled
+          ? `保存済: ON（${localCheat.rollIndex}投目に [${localCheat.dice.join("-")}]）`
+          : "保存済: OFF";
+      } catch (e) {
+        alert("localStorageへの保存に失敗しました: " + e.message);
+      }
+    }
+
+    function setQuickCheat(d1, d2, d3) {
+      document.getElementById("cheatD1").value = String(d1);
+      document.getElementById("cheatD2").value = String(d2);
+      document.getElementById("cheatD3").value = String(d3);
+      document.getElementById("cheatEnabledCheck").checked = true;
+      saveLocalCheat();
+    }
+
     function updateAdminUI() {
       const loginForm = document.getElementById("adminLoginForm");
       const ctrlForm = document.getElementById("adminControlForm");
+      const adminOpenBtn = document.getElementById("adminOpenBtn");
+      const adminLoginOpenBtn = document.getElementById("adminLoginOpenBtn");
+
       if (isAdmin) {
         loginForm.classList.add("hidden");
         ctrlForm.classList.remove("hidden");
+        adminOpenBtn.classList.remove("hidden");
+        adminLoginOpenBtn.classList.add("hidden");
+        syncCheatInputs();
       } else {
         loginForm.classList.remove("hidden");
         ctrlForm.classList.add("hidden");
+        adminOpenBtn.classList.add("hidden");
+        adminLoginOpenBtn.classList.remove("hidden");
       }
     }
 
@@ -763,33 +861,55 @@
       await auth.signOut();
     }
 
-    function setQuickCheat(d1, d2, d3) {
-      document.getElementById("cheatD1").value = d1;
-      document.getElementById("cheatD2").value = d2;
-      document.getElementById("cheatD3").value = d3;
-      document.getElementById("cheatEnabledCheck").checked = true;
-      saveAdminCheat();
+    // 管理者リアルタイム操作：HP変更
+    async function adminSetHp(target) {
+      if (!isAdmin || !currentRoomCode || !latestRoomData) return alert("バトル中のルームに入っていません。");
+      const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
+      if (!latestRoomData[targetKey]) return;
+
+      const inputId = target === "me" ? "adminMyHpInput" : "adminOppHpInput";
+      const val = Math.max(0, Math.min(MAX_HP, Number(document.getElementById(inputId).value) || 0));
+
+      const updates = { [`${targetKey}/hp`]: val };
+      if (val === 0 && latestRoomData.status === "battle") {
+        const winnerKey = targetKey === "p1" ? "p2" : "p1";
+        updates.status = "finished";
+        updates.winner = winnerKey;
+        updates.lastBanner = `🏆 決着！ ${latestRoomData[winnerKey].name} の勝利！`;
+      }
+      await db.ref(`chinchiro/${currentRoomCode}`).update(updates);
+      await pushLog(currentRoomCode, `[システム] ${latestRoomData[targetKey].name} のHPが ${val} になりました。`);
     }
 
-    async function saveAdminCheat() {
-      if (!isAdmin) return;
-      const enabled = document.getElementById("cheatEnabledCheck").checked;
-      const dice = [
-        Number(document.getElementById("cheatD1").value),
-        Number(document.getElementById("cheatD2").value),
-        Number(document.getElementById("cheatD3").value)
-      ];
-      try {
-        await db.ref("admin/cheat").set({
-          enabled,
-          dice,
-          updatedBy: currentUser.uid,
-          updatedAt: firebase.database.ServerValue.TIMESTAMP
-        });
-        alert(`管理者設定を更新しました: ${enabled ? "ON (" + dice.join("-") + ")" : "OFF"}`);
-      } catch (e) {
-        alert("保存エラー（Databaseルールを確認してください）: " + e.message);
+    // 管理者リアルタイム操作：直接ダメージ
+    async function adminDealDamage(target) {
+      if (!isAdmin || !currentRoomCode || !latestRoomData) return alert("バトル中のルームに入っていません。");
+      const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
+      const targetPlayer = latestRoomData[targetKey];
+      if (!targetPlayer) return;
+
+      const dmg = Math.max(1, Math.min(20, Number(document.getElementById("adminDmgInput").value) || 1));
+      const nextHp = Math.max(0, targetPlayer.hp - dmg);
+      const updates = {
+        [`${targetKey}/hp`]: nextHp,
+        lastBanner: `${targetPlayer.name} に ${dmg} ダメージ！`
+      };
+
+      if (nextHp === 0 && latestRoomData.status === "battle") {
+        const winnerKey = targetKey === "p1" ? "p2" : "p1";
+        updates.status = "finished";
+        updates.winner = winnerKey;
+        updates.lastBanner = `🏆 決着！ ${latestRoomData[winnerKey].name} の勝利！`;
       }
+      await db.ref(`chinchiro/${currentRoomCode}`).update(updates);
+      await pushLog(currentRoomCode, `${targetPlayer.name} に ${dmg} ダメージ！（残りHP: ${nextHp}）`);
+    }
+
+    // 管理者リアルタイム操作：自分アイテム復活
+    async function adminResetMyItems() {
+      if (!isAdmin || !currentRoomCode || !latestRoomData) return alert("バトル中のルームに入っていません。");
+      await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({ usedItems: {} });
+      alert("自分の手持ちアイテムをすべて使用可能に戻しました。");
     }
 
     // ==========================================
@@ -829,7 +949,7 @@
         myRoleKey = "p1";
         enterRoom(code);
       } catch (e) {
-        alert("ルーム作成に失敗しました（Databaseのルールを確認してください）: " + e.message);
+        alert("ルーム作成に失敗しました: " + e.message);
       }
     }
 
@@ -860,7 +980,7 @@
 
         enterRoom(code);
       } catch (e) {
-        alert("参加に失敗しました（Databaseのルールを確認してください）: " + e.message);
+        alert("参加に失敗しました: " + e.message);
       }
     }
 
@@ -1085,12 +1205,19 @@
       await pushLog(currentRoomCode, `${me.name} は【${stanceLabel}】を選択！`);
     }
 
-    function generateDiceForPlayer(buffs) {
-      if (adminCheatCache && adminCheatCache.enabled && Array.isArray(adminCheatCache.dice)) {
+    function generateDiceForPlayer(buffs, rollAttemptNumber) {
+      // 1. 管理者ローカルチート判定（自分自身のロール かつ 指定した回数［1/2/3投目］のみ発動）
+      if (
+        isAdmin &&
+        localCheat &&
+        localCheat.enabled &&
+        rollAttemptNumber === localCheat.rollIndex &&
+        Array.isArray(localCheat.dice)
+      ) {
         return {
-          dice: [...adminCheatCache.dice],
+          dice: [...localCheat.dice],
           consumedBuffs: { ...buffs, nextForceHifumi: false, nextProbShigoro: false, nextParity: null },
-          note: "管理者設定出目を反映"
+          note: "" // 相手には通常の出目として見せるため専用バナーは出さない
         };
       }
 
@@ -1169,7 +1296,9 @@
       const oppKey = myRoleKey === "p1" ? "p2" : "p1";
       const opp = data[oppKey];
 
-      const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {});
+      // 今回の投目番号（1回目, 2回目, 3回目）
+      const rollAttemptNumber = 4 - data.rollsLeft;
+      const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, rollAttemptNumber);
       const evalRes = evaluateDice(dice);
       const nextRollsLeft = data.rollsLeft - 1;
 
@@ -1179,7 +1308,7 @@
         rollsLeft: nextRollsLeft,
         lastBanner: note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`
       });
-      await pushLog(currentRoomCode, `${me.name} のロール(${3 - nextRollsLeft}回目): [${dice.join("-")}] → ${evalRes.name}`);
+      await pushLog(currentRoomCode, `${me.name} のロール(${rollAttemptNumber}回目): [${dice.join("-")}] → ${evalRes.name}`);
 
       if (evalRes.isNoRole && nextRollsLeft > 0) {
         rollBtn.disabled = false;
