@@ -373,6 +373,21 @@
       text-decoration: line-through;
     }
 
+    .special-menu {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(236, 72, 153, 0.1);
+      border: 1px solid var(--special);
+    }
+
+    .special-menu-note {
+      font-size: 0.74rem;
+      color: #fbcfe8;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
     .scout-result-box {
       margin-top: 8px;
       padding: 8px 10px;
@@ -507,7 +522,7 @@
       <div id="prepPlayerControls">
         <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-          ※「HP5回復」は最大2回まで選択可能。バトル中に各1回使用可（＋特別アイテムは何度でも使用可）
+          ※「HP5回復」は最大2回まで選択可能。「虫眼鏡」「しっぽ切りハサミ」はバトル中の「特別」ボタンから選べます。
         </p>
         <div id="itemSelectList" class="item-grid"></div>
 
@@ -607,11 +622,25 @@
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 特別アイテム（何度でも使用可・使用者の1ターン被ダメージ2倍） -->
+          <!-- 特別ボタン（虫眼鏡 / しっぽ切りハサミ の2択・使用すると被ダメ2倍） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
-            <button id="specialDoubleBtn" class="btn-special" style="width:100%; font-size:0.86rem; padding:9px 10px;" onclick="useSpecialDoubleDamage()">
-              ⭐ 特別アイテム：1ターン被ダメ2倍（何度でも使用可）
+            <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
+              ⭐ 特別アイテム（虫眼鏡 / しっぽ切りハサミ）
             </button>
+
+            <div id="specialChoiceMenu" class="special-menu hidden">
+              <div class="special-menu-note">
+                ⚠️ どちらかを選ぶと、このラウンドの自分の被ダメージが2倍になります
+              </div>
+              <div class="row">
+                <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
+                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手アイテム鑑定</span>
+                </button>
+                <button id="specialScissorsBtn" class="btn-sm btn-danger" onclick="useSpecialChoice('tail_scissors')">
+                  ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-5→ランダム獲得</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- 虫眼鏡の鑑定結果表示 -->
@@ -653,7 +682,7 @@
           ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
         <li><strong>先行勝利時：</strong> 基本ダメージ × (自分攻めなら2) × (相手守りなら1/2・切り上げ)</li>
         <li><strong>先行敗北時（反撃）：</strong> 相手が普通の目なら(相手守り0・攻め1)、シゴロ2 / アラシ3 / ピンゾロ5。自分がヒフミなら2倍。</li>
-        <li><strong>特別アイテム：</strong> 何度でも使え、使用した本人のその1ターンの被ダメージが2倍になります。</li>
+        <li><strong>特別アイテム：</strong> 「虫眼鏡」または「しっぽ切りハサミ」を選べます。使用するとそのラウンドの被ダメージが2倍になります。</li>
       </ul>
       <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
     </div>
@@ -768,7 +797,7 @@
     const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
     const MAX_HP = 20;
 
-    // 選択可能アイテム定義
+    // 準備画面で選ぶ通常アイテム定義（虫眼鏡・しっぽ切りハサミは特別枠へ移動）
     const ITEMS = {
       prob_shigoro: {
         id: "prob_shigoro",
@@ -853,19 +882,20 @@
         short: "ピン65%/被3倍",
         maxSelect: 3,
         desc: "次のロールで65%ピンゾロになるが、被ダメージが3倍になる"
-      },
+      }
+    };
+
+    const SPECIAL_ITEMS = {
       magnifier: {
         id: "magnifier",
-        name: "⑬ 虫眼鏡",
+        name: "虫眼鏡",
         short: "虫眼鏡",
-        maxSelect: 3,
         desc: "相手が持っている未使用アイテムを1つ鑑定して表示する"
       },
       tail_scissors: {
         id: "tail_scissors",
-        name: "⑭ しっぽ切りハサミ",
-        short: "しっぽ切り",
-        maxSelect: 3,
+        name: "しっぽ切りハサミ",
+        short: "しっぽ切りハサミ",
         desc: "自分のHPを5消費し、ランダムでアイテムを1つ獲得する"
       }
     };
@@ -882,6 +912,7 @@
     let selectedPrepItems = [];
     let myRollAttemptCount = 0;
     let lastScoutText = "";
+    let specialMenuOpen = false;
 
     let localCheat = {
       enabled: false,
@@ -1064,8 +1095,8 @@
 
     async function adminResetMyItems() {
       if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
-      await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({ usedItems: {} });
-      alert("自分の手持ちアイテムをすべて使用可能に戻しました。");
+      await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({ usedItems: {}, usedSpecial: {} });
+      alert("自分の手持ちアイテム・特別アイテムをすべて使用可能に戻しました。");
     }
 
     // ==========================================
@@ -1170,11 +1201,12 @@
         ready: false,
         items: [],
         usedItems: {},
+        usedSpecial: {},
         stance: null,
         roundResult: null,
         buffs: {
           doubleAtkTurns: 0,
-          specialDoubleTakenThisTurn: false,
+          specialDoubleTakenThisRound: false,
           nullifyDmg: false,
           probShigoroLeft: 0,
           forceHifumiNext: false,
@@ -1189,6 +1221,7 @@
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       lastScoutText = "";
+      specialMenuOpen = false;
       roomEnteredAt = Date.now();
       renderItemSelector();
 
@@ -1292,6 +1325,7 @@
       latestRoomData = null;
       myRollAttemptCount = 0;
       lastScoutText = "";
+      specialMenuOpen = false;
       document.getElementById("yajiStage").innerHTML = "";
       document.getElementById("lobbySection").classList.remove("hidden");
       document.getElementById("prepSection").classList.add("hidden");
@@ -1366,7 +1400,8 @@
       await roomRef.child(myRoleKey).update({
         items: slotItems,
         ready: nextReady,
-        usedItems: {}
+        usedItems: {},
+        usedSpecial: {}
       });
 
       const snap = await roomRef.once("value");
@@ -1386,15 +1421,66 @@
     }
 
     // ==========================================
-    // 6. アイテム使用処理 & 特別アイテム（被ダメ2倍・何度でも使用可）
+    // 6. 特別ボタン（虫眼鏡 / しっぽ切りハサミ）＆ 通常アイテム
     // ==========================================
-    async function useSpecialDoubleDamage() {
+    function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
-      const me = latestRoomData[myRoleKey];
-      const buffs = Object.assign({
+      specialMenuOpen = !specialMenuOpen;
+      document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen);
+    }
+
+    async function useSpecialChoice(choiceId) {
+      if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
+      if (!SPECIAL_ITEMS[choiceId]) return;
+
+      const data = latestRoomData;
+      const me = data[myRoleKey];
+      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+      const opp = data[oppKey];
+      if (!opp) return;
+
+      const usedSpecial = me.usedSpecial || {};
+      if (usedSpecial[choiceId]) {
+        alert("この特別アイテムはすでに使用済みです。");
+        return;
+      }
+
+      let newHp = me.hp;
+      let updatedMyItems = [...(me.items || [])];
+      let bannerMsg = `${me.name} が特別アイテム【${SPECIAL_ITEMS[choiceId].name}】を使用！`;
+
+      if (choiceId === "magnifier") {
+        const oppUsed = opp.usedItems || {};
+        const unusedOppItems = (opp.items || []).filter(it => !oppUsed[it.slotId]);
+        if (unusedOppItems.length === 0) {
+          lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} は未使用アイテムを持っていません。`;
+          bannerMsg += "（相手は未使用アイテムなし／被ダメ2倍）";
+        } else {
+          const picked = unusedOppItems[Math.floor(Math.random() * unusedOppItems.length)];
+          const pickedName = ITEMS[picked.itemId]?.name || picked.itemId;
+          lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} の所持アイテムは【${pickedName}】です！`;
+          bannerMsg += "（相手アイテム鑑定／被ダメ2倍）";
+        }
+        renderScoutBox();
+      } else if (choiceId === "tail_scissors") {
+        if (newHp <= 5) {
+          alert("HPが5以下のため、しっぽ切りハサミ（HP5消費）は使用できません。");
+          return;
+        }
+        newHp -= 5;
+        const allIds = Object.keys(ITEMS);
+        const randomId = allIds[Math.floor(Math.random() * allIds.length)];
+        const gainedSlot = {
+          slotId: `gained_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          itemId: randomId
+        };
+        updatedMyItems.push(gainedSlot);
+        bannerMsg += `（HP-5＆【${ITEMS[randomId].short}】獲得／被ダメ2倍）`;
+      }
+
+      const myBuffs = Object.assign({
         doubleAtkTurns: 0,
-        specialDoubleTakenThisTurn: false,
+        specialDoubleTakenThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1402,12 +1488,22 @@
         pinRisk3xNext: false
       }, me.buffs || {});
 
-      buffs.specialDoubleTakenThisTurn = true;
-      const msg = `${me.name} が【⭐特別アイテム】を使用！（このターン自分の被ダメージが2倍・何度でも使用可）`;
+      // どちらを選んでも自分の被ダメージが2倍になる
+      myBuffs.specialDoubleTakenThisRound = true;
 
-      await roomRef.child(myRoleKey).update({ buffs });
-      await roomRef.update({ lastBanner: msg });
-      await pushLog(currentRoomCode, msg);
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      await roomRef.child(myRoleKey).update({
+        hp: newHp,
+        items: updatedMyItems,
+        usedSpecial: { ...usedSpecial, [choiceId]: true },
+        buffs: myBuffs
+      });
+
+      specialMenuOpen = false;
+      document.getElementById("specialChoiceMenu").classList.add("hidden");
+
+      await roomRef.update({ lastBanner: bannerMsg });
+      await pushLog(currentRoomCode, bannerMsg);
     }
 
     async function useItem(slotId) {
@@ -1429,7 +1525,7 @@
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const myBuffs = Object.assign({
         doubleAtkTurns: 0,
-        specialDoubleTakenThisTurn: false,
+        specialDoubleTakenThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1439,7 +1535,7 @@
 
       const oppBuffs = Object.assign({
         doubleAtkTurns: 0,
-        specialDoubleTakenThisTurn: false,
+        specialDoubleTakenThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1449,7 +1545,6 @@
 
       let newHp = me.hp;
       let newOppHp = opp.hp;
-      let updatedMyItems = [...myItems];
       let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用！`;
       const roomUpdates = {};
       const myUpdates = {};
@@ -1563,40 +1658,6 @@
           bannerMsg += "（次のロール65%でピンゾロ！ただし被ダメージ3倍！）";
           break;
         }
-
-        case "magnifier": {
-          const oppUsed = opp.usedItems || {};
-          const unusedOppItems = (opp.items || []).filter(it => !oppUsed[it.slotId]);
-          if (unusedOppItems.length === 0) {
-            lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} は未使用アイテムを持っていません。`;
-            bannerMsg += "（相手は未使用アイテムなし）";
-          } else {
-            const picked = unusedOppItems[Math.floor(Math.random() * unusedOppItems.length)];
-            const pickedName = ITEMS[picked.itemId]?.name || picked.itemId;
-            lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} の所持アイテムは【${pickedName}】です！`;
-            bannerMsg += "（相手のアイテムを1つ鑑定！）";
-          }
-          renderScoutBox();
-          break;
-        }
-
-        case "tail_scissors": {
-          if (newHp <= 5) {
-            alert("HPが5以下のため、しっぽ切りハサミ（HP5消費）は使用できません。");
-            return;
-          }
-          newHp -= 5;
-          const allIds = Object.keys(ITEMS);
-          const randomId = allIds[Math.floor(Math.random() * allIds.length)];
-          const gainedSlot = {
-            slotId: `gained_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            itemId: randomId
-          };
-          updatedMyItems.push(gainedSlot);
-          myUpdates.items = updatedMyItems;
-          bannerMsg += `（HP-5消費し【${ITEMS[randomId].short}】を獲得！）`;
-          break;
-        }
       }
 
       const nextUsed = { ...used, [slotId]: true };
@@ -1669,7 +1730,7 @@
 
       const nextBuffs = Object.assign({
         doubleAtkTurns: 0,
-        specialDoubleTakenThisTurn: false,
+        specialDoubleTakenThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1861,7 +1922,7 @@
 
       const atkBuffs = Object.assign({
         doubleAtkTurns: 0,
-        specialDoubleTakenThisTurn: false,
+        specialDoubleTakenThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1869,14 +1930,13 @@
         pinRisk3xNext: false
       }, atkP.buffs);
 
-      // 3ターン攻撃力2倍
       if (rawDamage > 0 && atkBuffs.doubleAtkTurns > 0) {
         rawDamage *= 2;
       }
 
       const defBuffs = Object.assign({
         doubleAtkTurns: 0,
-        specialDoubleTakenThisTurn: false,
+        specialDoubleTakenThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1884,13 +1944,12 @@
         pinRisk3xNext: false
       }, defP.buffs);
 
-      // 被ダメ3倍（ピンゾロ65%リスク）
       if (rawDamage > 0 && defBuffs.pinRisk3xNext) {
         rawDamage *= 3;
       }
 
-      // 特別アイテム：使用した本人のその1ターンの被ダメージが2倍
-      if (rawDamage > 0 && defBuffs.specialDoubleTakenThisTurn) {
+      // 特別アイテム（虫眼鏡 / しっぽ切りハサミ）使用者の被ダメージ2倍
+      if (rawDamage > 0 && defBuffs.specialDoubleTakenThisRound) {
         rawDamage *= 2;
       }
 
@@ -1902,9 +1961,8 @@
         extraLog = `（${defP.name} のダメージ無効が発動し0ダメージ！）`;
       }
 
-      // ラウンド終了時に1ターン系フラグをリセット・経過
-      atkBuffs.specialDoubleTakenThisTurn = false;
-      defBuffs.specialDoubleTakenThisTurn = false;
+      atkBuffs.specialDoubleTakenThisRound = false;
+      defBuffs.specialDoubleTakenThisRound = false;
       defBuffs.pinRisk3xNext = false;
 
       const p1Buffs = firstKey === attackerKey ? atkBuffs : defBuffs;
@@ -1969,6 +2027,7 @@
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       lastScoutText = "";
+      specialMenuOpen = false;
       renderItemSelector();
     }
 
@@ -2127,7 +2186,11 @@
           itemBtns.appendChild(btn);
         });
 
-        document.getElementById("specialDoubleBtn").disabled = (data.status !== "battle");
+        const usedSpecial = me?.usedSpecial || {};
+        document.getElementById("specialToggleBtn").disabled = (data.status !== "battle");
+        document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen || data.status !== "battle");
+        document.getElementById("specialMagnifierBtn").disabled = !!usedSpecial.magnifier || data.status !== "battle";
+        document.getElementById("specialScissorsBtn").disabled = !!usedSpecial.tail_scissors || data.status !== "battle";
         renderScoutBox();
       }
 
@@ -2156,7 +2219,7 @@
       const tags = [];
       if (p.stance) tags.push({ cls: "", text: p.stance === "attack" ? "⚔️攻め" : "🛡️守り" });
       if (p.buffs?.doubleAtkTurns > 0) tags.push({ cls: "", text: `🔥攻撃2倍(残${p.buffs.doubleAtkTurns}R)` });
-      if (p.buffs?.specialDoubleTakenThisTurn) tags.push({ cls: "debuff", text: "⚠️特別被ダメ2倍(1T)" });
+      if (p.buffs?.specialDoubleTakenThisRound) tags.push({ cls: "debuff", text: "⚠️特別被ダメ2倍(1R)" });
       if (p.buffs?.nullifyDmg) tags.push({ cls: "", text: "🛡️ダメ無効" });
       if (p.buffs?.probShigoroLeft > 0) tags.push({ cls: "", text: `🎲確率ジゴロ(残${p.buffs.probShigoroLeft})` });
       if (p.buffs?.forceHifumiNext) tags.push({ cls: "debuff", text: "💀強制ヒフミ付与中" });
