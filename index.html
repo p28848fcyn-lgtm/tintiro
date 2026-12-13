@@ -54,10 +54,11 @@
       padding: 10px 6px 12px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.25);
       margin-bottom: 12px;
+      gap: 6px;
     }
 
     header h1 {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       margin: 0;
       display: flex;
       align-items: center;
@@ -68,6 +69,8 @@
     .header-btns {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     button {
@@ -121,6 +124,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+    }
+
+    .tutorial-banner-card {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.16));
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
 
     input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
@@ -695,6 +710,55 @@
       text-align: center;
     }
 
+    /* チュートリアル用スタイル */
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .step-dot {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+    }
+
+    .step-dot.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .step-dot.done {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .tutorial-box {
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+
+    .tutorial-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      color: #fde68a;
+    }
+
+    .tutorial-practice {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px dashed rgba(251, 191, 36, 0.6);
+      text-align: center;
+    }
+
     /* ルール解説カード */
     .rule-box {
       background: #0b1120;
@@ -773,7 +837,8 @@
     <header>
       <h1>🎲 チンチロバトル PvP</h1>
       <div class="header-btns">
-        <button class="btn-sm btn-primary" onclick="toggleModal('rulesModal', true)">📖 ルール解説</button>
+        <button class="btn-sm btn-success" onclick="openTutorial(0)">🎓 チュートリアル</button>
+        <button class="btn-sm btn-primary" onclick="toggleModal('rulesModal', true)">📖 ルール</button>
         <button class="btn-sm hidden" id="adminOpenBtn" style="background:var(--danger);" onclick="toggleModal('adminModal', true)">管理</button>
         <button class="btn-sm" id="adminLoginOpenBtn" onclick="toggleModal('adminModal', true)">認証</button>
       </div>
@@ -782,6 +847,15 @@
     <!-- 接続ステータス -->
     <div id="connStatus" style="font-size:0.78rem; color:var(--muted); margin-bottom:8px; text-align:right;">
       Firebase接続中...
+    </div>
+
+    <!-- 初心者向けチュートリアル誘導カード -->
+    <div class="tutorial-banner-card">
+      <div>
+        <div style="font-size:0.88rem; font-weight:800; color:#6ee7b7;">初めて遊ぶ方へ：3分でわかるチュートリアル</div>
+        <div style="font-size:0.76rem; color:#cbd5e1;">構え・役・アイテム・虫眼鏡の使い方をお試し感覚で学べます。</div>
+      </div>
+      <button class="btn-sm btn-success" style="flex:0 0 auto;" onclick="openTutorial(0)">始める</button>
     </div>
 
     <!-- 画面1: ロビー（カスタムマッチ / 知らない人とマッチング） -->
@@ -1023,6 +1097,80 @@
         <div id="battleLog" class="log-box"></div>
       </div>
     </section>
+  </div>
+
+  <!-- 初心者向けチュートリアルモーダル -->
+  <div id="tutorialModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('tutorialModal',false)">
+    <div class="modal-content">
+      <h2 style="margin-top:0; color:#6ee7b7;">🎓 初心者チュートリアル（<span id="tutorialStepLabel">1/4</span>）</h2>
+
+      <div class="step-dots" id="tutorialDots">
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+        <div class="step-dot"></div>
+      </div>
+
+      <!-- Step 1: 基本の流れと構え -->
+      <div id="tutStep0" class="tutorial-box">
+        <h3>STEP 1：まずはHP20勝負と「攻め／守り」</h3>
+        <p style="margin:0 0 8px;">お互い <strong>HP20</strong> からスタートし、相手のHPを <strong>0</strong> にしたら勝ちです。</p>
+        <ul style="margin:0; padding-left:18px;">
+          <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります。</li>
+          <li>サイコロを振る前に、両者が同時に <strong>「⚔️ 攻め」か「🛡️ 守り」</strong> を選びます。</li>
+          <li><strong>攻め</strong>は勝ったときのダメージが増え、<strong>守り</strong>は反撃ダメージを抑えやすい構えです。</li>
+        </ul>
+      </div>
+
+      <!-- Step 2: 役と出目お試し -->
+      <div id="tutStep1" class="tutorial-box hidden">
+        <h3>STEP 2：サイコロの役とダメージ</h3>
+        <ul style="margin:0 0 8px; padding-left:18px;">
+          <li><strong>ピンゾロ（1-1-1）</strong>：基本 <strong>5</strong> ダメージ（最強）</li>
+          <li><strong>アラシ（222〜666）</strong>：基本 <strong>3</strong> ダメージ</li>
+          <li><strong>シゴロ（4-5-6）</strong>：基本 <strong>2</strong> ダメージ</li>
+          <li><strong>普通の目（ペア＋残り1つ）</strong>：基本 <strong>1</strong> ダメージ</li>
+          <li><strong>役なし（目なし）</strong>：振り直し可能 / <strong>ヒフミ（1-2-3）</strong>：即負け＆被ダメ2倍</li>
+        </ul>
+
+        <div class="tutorial-practice">
+          <div style="font-size:0.78rem; color:#fde68a; font-weight:800; margin-bottom:6px;">🎲 出目お試し体験</div>
+          <div class="dice-row" style="margin:6px 0;">
+            <div class="die" id="tutDie0" style="width:48px; height:48px; font-size:1.4rem;">?</div>
+            <div class="die" id="tutDie1" style="width:48px; height:48px; font-size:1.4rem;">?</div>
+            <div class="die" id="tutDie2" style="width:48px; height:48px; font-size:1.4rem;">?</div>
+          </div>
+          <div id="tutRoleText" style="font-size:0.86rem; font-weight:800; color:var(--accent); margin-bottom:6px;">ボタンを押して試そう！</div>
+          <button class="btn-sm btn-primary" onclick="rollTutorialDice()">サイコロをお試しで振る</button>
+        </div>
+      </div>
+
+      <!-- Step 3: 持ち込みアイテムと奪取保護 -->
+      <div id="tutStep2" class="tutorial-box hidden">
+        <h3>STEP 3：持ち込みアイテム（3つ）＆ 奪取保護</h3>
+        <ul style="margin:0; padding-left:18px;">
+          <li>準備画面でアイテムを <strong>3つ</strong> 選んでバトルに持ち込みます（HP8回復は最大2個）。</li>
+          <li><strong>🛡️ 奪取保護</strong>：相手から「敵アイテム奪取」を使われても、<strong>自分のアイテムは奪われません</strong>。</li>
+          <li>自分が「敵アイテム奪取」を使うと、虫眼鏡で<strong>開示済みの相手アイテムを指定奪取</strong>するか、<strong>ランダム奪取</strong>を選べます。</li>
+        </ul>
+      </div>
+
+      <!-- Step 4: 特別アイテム -->
+      <div id="tutStep3" class="tutorial-box hidden">
+        <h3>STEP 4：特別アイテム（虫眼鏡＆しっぽ切りハサミ）</h3>
+        <ul style="margin:0; padding-left:18px;">
+          <li><strong>🔍 虫眼鏡</strong>：1回使うごとに相手の未開示アイテムを <strong>1種類ずつ</strong> カード表示で開示します（攻撃力バフはなし）。</li>
+          <li><strong>✂️ しっぽ切りハサミ</strong>：自分のHPを5減らして、ランダムなアイテムを1つ獲得します。</li>
+          <li><strong>⚠️ 注意点</strong>：特別アイテムを使うと、そのラウンドの<strong>被ダメージが均一2倍</strong>になります。使いどころを見極めましょう！</li>
+        </ul>
+      </div>
+
+      <div class="row" style="margin-top:8px;">
+        <button id="tutPrevBtn" class="btn-sm" onclick="prevTutorialStep()">← 前へ</button>
+        <button id="tutNextBtn" class="btn-sm btn-primary" onclick="nextTutorialStep()">次へ →</button>
+      </div>
+      <button class="btn-sm" style="width:100%; margin-top:8px;" onclick="toggleModal('tutorialModal',false)">チュートリアルを閉じる</button>
+    </div>
   </div>
 
   <!-- 分かりやすいルール解説モーダル -->
@@ -1292,16 +1440,80 @@
     let latestRoomData = null;
     let selectedPrepItems = [];
     let myRollAttemptCount = 0;
-    let revealedOppSlotIds = []; // 虫眼鏡で1回につき1種類ずつ開示した相手slotIdの配列
+    let revealedOppSlotIds = [];
     let specialMenuOpen = false;
     let pendingStealSlotId = null;
     let lastShownFxId = null;
+    let tutorialStep = 0;
 
     let localCheat = {
       enabled: false,
       rollIndex: 1,
       dice: [1, 1, 1]
     };
+
+    // ==========================================
+    // チュートリアル進行＆お試しロール
+    // ==========================================
+    function openTutorial(stepIndex = 0) {
+      tutorialStep = Math.max(0, Math.min(3, stepIndex));
+      renderTutorialStep();
+      toggleModal("tutorialModal", true);
+    }
+
+    function renderTutorialStep() {
+      document.getElementById("tutorialStepLabel").textContent = `${tutorialStep + 1}/4`;
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`tutStep${i}`);
+        if (el) el.classList.toggle("hidden", i !== tutorialStep);
+      }
+
+      const dots = document.querySelectorAll("#tutorialDots .step-dot");
+      dots.forEach((dot, idx) => {
+        dot.classList.remove("active", "done");
+        if (idx < tutorialStep) dot.classList.add("done");
+        else if (idx === tutorialStep) dot.classList.add("active");
+      });
+
+      document.getElementById("tutPrevBtn").disabled = (tutorialStep === 0);
+      document.getElementById("tutNextBtn").textContent = (tutorialStep === 3) ? "完了 ✓" : "次へ →";
+    }
+
+    function prevTutorialStep() {
+      if (tutorialStep > 0) {
+        tutorialStep -= 1;
+        renderTutorialStep();
+      }
+    }
+
+    function nextTutorialStep() {
+      if (tutorialStep < 3) {
+        tutorialStep += 1;
+        renderTutorialStep();
+      } else {
+        toggleModal("tutorialModal", false);
+      }
+    }
+
+    function rollTutorialDice() {
+      const dice = [0, 1, 2].map(() => Math.floor(Math.random() * 6) + 1);
+      dice.forEach((v, idx) => {
+        const el = document.getElementById(`tutDie${idx}`);
+        if (el) {
+          el.textContent = v;
+          el.className = "die" + (v === 1 ? " pin" : "");
+        }
+      });
+      const res = evaluateDice(dice);
+      const txt = document.getElementById("tutRoleText");
+      if (txt) {
+        txt.textContent = res.isHifumi
+          ? `${res.name} → 即負け＆被ダメ2倍！`
+          : res.isNoRole
+            ? `${res.name} → 振り直し可能！`
+            : `${res.name} → 基本 ${res.baseDmg} ダメージ！`;
+      }
+    }
 
     // ==========================================
     // 2. 認証・初期化
@@ -2021,7 +2233,6 @@
 
       if (choiceId === "magnifier") {
         const oppItemsList = opp.items || [];
-        // まだ開示していない相手アイテム枠から1つだけ開示する
         const unrevealed = oppItemsList.filter(it => !revealedOppSlotIds.includes(it.slotId));
         if (unrevealed.length > 0) {
           const picked = unrevealed[Math.floor(Math.random() * unrevealed.length)];
@@ -2104,7 +2315,6 @@
         list.appendChild(infoDiv);
       }
 
-      // それ以外が良い場合も選べる「ランダムに奪う」ボタン
       const randomBtn = document.createElement("button");
       randomBtn.className = "btn-sm btn-info";
       randomBtn.style.textAlign = "left";
@@ -2192,7 +2402,6 @@
       const used = { ...(me.usedItems || {}) };
       if (used[slotId]) return;
 
-      // 「敵アイテム奪取」は開示済み選択・ランダム選択のピッカーを開く
       if (itemId === "steal_item") {
         openStealPicker(slotId, opp);
         return;
