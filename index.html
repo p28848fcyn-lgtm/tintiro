@@ -730,7 +730,7 @@
       <div id="prepPlayerControls">
         <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-          ※「HP8回復」は最大2回まで選択可能。「虫眼鏡」「しっぽ切りハサミ」はバトル中の「特別」ボタンから1ターンに各1回ずつ使えます。
+          ※「HP8回復」は最大2回まで選択可能。「虫眼鏡」「しっぽ切りハサミ」はバトル中の「特別」ボタンから、そのターンに虫眼鏡を使用した場合に選択できます。
         </p>
         <div id="itemSelectList" class="item-grid"></div>
 
@@ -833,15 +833,15 @@
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 特別ボタン（虫眼鏡 / しっぽ切りハサミ の2択・1ターンにそれぞれ1回まで・被ダメ均一2倍） -->
+          <!-- 特別ボタン（そのターンに虫眼鏡を使用した場合選択可能・1ターン各1回まで・被ダメ均一2倍） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
-              ⭐ 特別アイテム（1ターン各1回まで）
+              ⭐ 特別アイテム（このターン虫眼鏡使用時のみ選択可能）
             </button>
 
             <div id="specialChoiceMenu" class="special-menu hidden">
               <div class="special-menu-note">
-                ⚠️ 1ターンにそれぞれ1回まで使用可。使用するとこのラウンドの被ダメージが均一で2倍になります！
+                ⚠️ このターンに虫眼鏡を使用した場合選択可能。1ターン各1回まで・被ダメージは均一2倍になります！
               </div>
               <div class="row">
                 <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
@@ -893,10 +893,7 @@
           ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
         <li><strong>先行勝利時（攻撃）：</strong> 役の基本ダメージ ×（先行「攻め」なら2倍）× 攻撃力倍率。攻撃力2倍（2T）は自分が先行の時のみ残りカウントが1減ります。</li>
         <li><strong>後攻勝利時（反撃）：</strong> 後攻「攻め」なら役のダメージ分反撃、「守り」なら役の半分（切り捨て）を反撃。</li>
-        <li><strong>特別アイテム（1ターンにそれぞれ1回まで）：</strong><br>
-          使用するとこのラウンドの被ダメージが均一で2倍になります。<br>
-          ・<strong>虫眼鏡</strong>：相手のアイテムを確認＆攻撃力2倍（先行時）。<br>
-          ・<strong>しっぽ切りハサミ</strong>：HP5消費でランダムアイテムを1つ獲得。</li>
+        <li><strong>特別アイテム：</strong> そのターンに「虫眼鏡」を使用した場合のみ選択可能（1ターン各1回まで・被ダメ均一2倍）。</li>
       </ul>
       <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
     </div>
@@ -1011,7 +1008,7 @@
     const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
     const MAX_HP = 20;
 
-    // 準備画面で選ぶ通常アイテム定義
+    // 準備画面で選ぶ通常アイテム定義（⑨・⑩・⑫ 削除、敵アイテムランダム奪取 追加）
     const ITEMS = {
       prob_shigoro: {
         id: "prob_shigoro",
@@ -1069,40 +1066,26 @@
         maxSelect: 3,
         desc: "次のロールの出目が1・3・5のみになる"
       },
-      change_stance: {
-        id: "change_stance",
-        name: "⑨ 構え変更",
-        short: "構え変更",
-        maxSelect: 3,
-        desc: "決定済みの自分の構え（攻め⇔守り）を即座に切り替える"
-      },
-      swap_order: {
-        id: "swap_order",
-        name: "⑩ 先行後行入替",
-        short: "先後入替",
-        maxSelect: 3,
-        desc: "ロール開始前にこのラウンドの先行・後行を入れ替える"
-      },
       extra_rolls: {
         id: "extra_rolls",
-        name: "⑪ 振り直し+2回",
+        name: "⑨ 振り直し+2回",
         short: "振直+2回",
         maxSelect: 3,
         desc: "自分のロール中に残り振り直し回数を+2回追加する"
       },
-      swap_hp: {
-        id: "swap_hp",
-        name: "⑫ HP入れ替え",
-        short: "HP入替",
-        maxSelect: 3,
-        desc: "自分と相手の現在HPを丸ごと入れ替える"
-      },
       pin_risk_3x: {
         id: "pin_risk_3x",
-        name: "⑬ 被ダメ3倍＆ピンゾロ65%",
+        name: "⑩ 被ダメ3倍＆ピンゾロ65%",
         short: "ピン65%/被3倍",
         maxSelect: 3,
         desc: "次のロールで65%ピンゾロになるが、被ダメージが3倍になる"
+      },
+      steal_item: {
+        id: "steal_item",
+        name: "⑪ 敵アイテムランダム奪取",
+        short: "敵アイテム奪取",
+        maxSelect: 3,
+        desc: "敵の所持アイテムをランダムに1つ奪って自分のものにする"
       }
     };
 
@@ -1826,10 +1809,15 @@
     }
 
     // ==========================================
-    // 7. 特別ボタン（1ターン各1回まで・被ダメ均一2倍）＆ 通常アイテム
+    // 7. 特別ボタン（そのターン虫眼鏡使用時選択可能）＆ 通常アイテム
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
+      const meBuffs = normalizeBuffs(latestRoomData[myRoleKey]?.buffs);
+      if (!meBuffs.usedMagnifierThisRound) {
+        alert("このターンに「虫眼鏡」を使用した場合のみ特別アイテムを選択できます。");
+        return;
+      }
       specialMenuOpen = !specialMenuOpen;
       document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen);
     }
@@ -1846,6 +1834,10 @@
 
       const myBuffs = normalizeBuffs(me.buffs);
 
+      if (choiceId !== "magnifier" && !myBuffs.usedMagnifierThisRound) {
+        alert("このターンに虫眼鏡を使用していないため選択できません。");
+        return;
+      }
       if (choiceId === "magnifier" && myBuffs.usedMagnifierThisRound) {
         alert("虫眼鏡はこのラウンドですでに使用済みです（1ターン1回まで）。");
         return;
@@ -1916,12 +1908,12 @@
       const opp = data[oppKey];
       if (!opp) return;
 
-      const myItems = me.items || [];
+      const myItems = [...(me.items || [])];
       const targetSlot = myItems.find(it => it.slotId === slotId);
       if (!targetSlot) return;
 
       const itemId = targetSlot.itemId;
-      const used = me.usedItems || {};
+      const used = { ...(me.usedItems || {}) };
       if (used[slotId]) return;
 
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
@@ -1930,6 +1922,8 @@
 
       let newHp = me.hp;
       let newOppHp = opp.hp;
+      let oppItems = [...(opp.items || [])];
+      let oppUsed = { ...(opp.usedItems || {}) };
       let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用！`;
       const roomUpdates = {};
       const myUpdates = {};
@@ -2002,36 +1996,6 @@
           bannerMsg += "（次の出目が奇数[1,3,5]のみに制限！）";
           break;
 
-        case "change_stance": {
-          if (!me.stance) {
-            alert("構え（攻め／守り）を選択した後に使用できます。");
-            return;
-          }
-          const nextStance = me.stance === "attack" ? "defend" : "attack";
-          const nextLabel = nextStance === "attack" ? "⚔️ 攻め" : "🛡️ 守り";
-          myUpdates.stance = nextStance;
-          bannerMsg += `（構えを【${nextLabel}】へ変更！）`;
-          break;
-        }
-
-        case "swap_order": {
-          const firstPlayerObj = data[data.firstPlayer];
-          const isBeforeFirstRoll = (data.phase === "stance" || (data.phase === "roll" && data.turnPlayer === data.firstPlayer && !firstPlayerObj?.roundResult && data.rollsLeft === 3));
-          if (!isBeforeFirstRoll) {
-            alert("先行がサイコロを振る前にのみ使用できます。");
-            return;
-          }
-          const newFirst = data.firstPlayer === "p1" ? "p2" : "p1";
-          const newFirstName = data[newFirst]?.name || "相手";
-          roomUpdates.firstPlayer = newFirst;
-          if (data.phase === "roll") {
-            roomUpdates.turnPlayer = newFirst;
-            roomUpdates.rollsLeft = 3;
-          }
-          bannerMsg += `（先行・後行が逆転！このラウンドは ${newFirstName} が先行！）`;
-          break;
-        }
-
         case "extra_rolls": {
           if (data.turnPlayer !== myRoleKey || data.phase !== "roll") {
             alert("自分がサイコロを振っている最中（ロールフェーズ中）にのみ使用できます。");
@@ -2043,14 +2007,6 @@
           break;
         }
 
-        case "swap_hp": {
-          const tmpHp = newHp;
-          newHp = newOppHp;
-          newOppHp = tmpHp;
-          bannerMsg += `（お互いのHPを入れ替え！ ${me.name}:${newHp} / ${opp.name}:${newOppHp}）`;
-          break;
-        }
-
         case "pin_risk_3x": {
           myBuffs.pinRisk3xNext = true;
           myBuffs.forceHifumiNext = false;
@@ -2059,11 +2015,34 @@
           bannerMsg += "（次のロール65%でピンゾロ！ただし被ダメージ3倍！）";
           break;
         }
+
+        case "steal_item": {
+          const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
+          const pool = unusedOpp.length > 0 ? unusedOpp : oppItems;
+          if (pool.length === 0) {
+            bannerMsg += "（相手が奪えるアイテムを持っていませんでした）";
+          } else {
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            oppItems = oppItems.filter(it => it.slotId !== pick.slotId);
+            delete oppUsed[pick.slotId];
+            const stolenSlot = {
+              slotId: `stolen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              itemId: pick.itemId
+            };
+            myItems.push(stolenSlot);
+            oppUpdates.items = oppItems;
+            oppUpdates.usedItems = oppUsed;
+            const stolenName = ITEMS[pick.itemId]?.short || pick.itemId;
+            bannerMsg += `（${opp.name} から【${stolenName}】をランダム奪取！）`;
+          }
+          break;
+        }
       }
 
-      const nextUsed = { ...used, [slotId]: true };
+      used[slotId] = true;
       myUpdates.hp = newHp;
-      myUpdates.usedItems = nextUsed;
+      myUpdates.items = myItems;
+      myUpdates.usedItems = used;
       myUpdates.buffs = myBuffs;
 
       oppUpdates.hp = newOppHp;
@@ -2109,7 +2088,6 @@
 
       myRollAttemptCount = 0;
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
-      const stanceLabel = stance === "attack" ? "⚔️ 攻め" : "🛡️ 守り";
 
       await roomRef.child(myRoleKey).update({ stance });
       await pushLog(currentRoomCode, `${me.name} が構えを決定しました。`);
@@ -2309,14 +2287,12 @@
       let dmg = 0;
       if (firstWins) {
         dmg = atkRes.baseDmg;
-        // 先行の場合のみ攻撃力2倍などの倍率をつける
         if (atkP.stance === "attack") dmg *= 2;
         if (atkBuffs.doubleAtkTurns > 0) dmg *= 2;
         if (atkBuffs.magnifierAtkBoost > 0) {
           dmg *= Math.pow(2, atkBuffs.magnifierAtkBoost);
         }
       } else {
-        // 後攻が勝った場合：攻めなら役のダメージ分反撃、守りなら役の半分を反撃（切り捨て）
         if (atkP.stance === "attack") {
           dmg = atkRes.baseDmg;
         } else if (atkP.stance === "defend") {
@@ -2326,10 +2302,8 @@
         }
       }
 
-      // 役の効果や被ダメなどは先行後攻関係なく反映
       if (defRes.isHifumi) dmg *= 2;
       if (dmg > 0 && defBuffs.pinRisk3xNext) dmg *= 3;
-      // 特別アイテムのデバフは均一2倍
       if (dmg > 0 && defBuffs.specialTakenDouble) dmg *= 2;
 
       let finalDamage = dmg;
@@ -2352,7 +2326,6 @@
       defBuffs.usedScissorsThisRound = false;
       defBuffs.pinRisk3xNext = false;
 
-      // 攻撃2倍（2T）バフは自分が先行の時のみカウントが減る
       const firstPlayerBuffs = firstKey === attackerKey ? atkBuffs : defBuffs;
       if (firstPlayerBuffs.doubleAtkTurns > 0) {
         firstPlayerBuffs.doubleAtkTurns -= 1;
@@ -2627,10 +2600,11 @@
           itemBtns.appendChild(btn);
         });
 
-        document.getElementById("specialToggleBtn").disabled = (data.status !== "battle");
-        document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen || data.status !== "battle");
-        document.getElementById("specialMagnifierBtn").disabled = myBuffs.usedMagnifierThisRound || data.status !== "battle";
-        document.getElementById("specialScissorsBtn").disabled = myBuffs.usedScissorsThisRound || data.status !== "battle";
+        const canSelectSpecial = (data.status === "battle") && myBuffs.usedMagnifierThisRound;
+        document.getElementById("specialToggleBtn").disabled = !canSelectSpecial;
+        document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen || !canSelectSpecial);
+        document.getElementById("specialMagnifierBtn").disabled = !canSelectSpecial || myBuffs.usedMagnifierThisRound;
+        document.getElementById("specialScissorsBtn").disabled = !canSelectSpecial || myBuffs.usedScissorsThisRound;
         renderScoutBox();
       }
 
