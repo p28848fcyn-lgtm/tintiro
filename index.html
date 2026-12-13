@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>🎲 チンチロバトル PvP</title>
+  <title>🎲 チンチロバトル PvP & AI</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -58,7 +58,7 @@
     }
 
     header h1 {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       margin: 0;
       display: flex;
       align-items: center;
@@ -163,11 +163,11 @@
       display: none !important;
     }
 
-    /* モード二択タブ */
+    /* モード三択タブ */
     .mode-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
       margin-bottom: 12px;
     }
 
@@ -175,8 +175,8 @@
       background: #0b1120;
       border: 2px solid var(--border);
       color: var(--muted);
-      padding: 10px 8px;
-      font-size: 0.88rem;
+      padding: 10px 6px;
+      font-size: 0.8rem;
       border-radius: 10px;
     }
 
@@ -184,6 +184,28 @@
       border-color: var(--accent);
       background: rgba(245, 158, 11, 0.14);
       color: var(--text);
+    }
+
+    .ai-diff-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ai-diff-btn {
+      background: #0b1120;
+      border: 2px solid var(--border);
+      color: var(--muted);
+      padding: 9px 6px;
+      font-size: 0.86rem;
+      border-radius: 10px;
+    }
+
+    .ai-diff-btn.active {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
     }
 
     .queue-box {
@@ -710,53 +732,40 @@
       text-align: center;
     }
 
-    /* チュートリアル用スタイル */
-    .step-dots {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .step-dot {
-      flex: 1;
-      height: 6px;
-      border-radius: 999px;
-      background: #0b1120;
-      border: 1px solid var(--border);
-    }
-
-    .step-dot.active {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .step-dot.done {
-      background: var(--success);
-      border-color: var(--success);
-    }
-
-    .tutorial-box {
-      background: #0b1120;
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 12px;
+    /* AI対戦用 チュートリアルガイドバー */
+    .tut-guide-card {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(30, 58, 138, 0.35));
+      border: 1.5px solid rgba(52, 211, 153, 0.65);
+      border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
-      font-size: 0.85rem;
     }
 
-    .tutorial-box h3 {
-      margin: 0 0 8px;
-      font-size: 0.96rem;
+    .tut-guide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tut-guide-step {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #6ee7b7;
+    }
+
+    .tut-guide-title {
+      font-size: 0.95rem;
+      font-weight: 900;
       color: #fde68a;
+      margin-bottom: 4px;
     }
 
-    .tutorial-practice {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 10px;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px dashed rgba(251, 191, 36, 0.6);
-      text-align: center;
+    .tut-guide-body {
+      font-size: 0.83rem;
+      color: #f1f5f9;
+      margin-bottom: 8px;
     }
 
     /* ルール解説カード */
@@ -835,9 +844,9 @@
 
   <div class="container" id="mainContainer">
     <header>
-      <h1>🎲 チンチロバトル PvP</h1>
+      <h1>🎲 チンチロバトル PvP &amp; AI</h1>
       <div class="header-btns">
-        <button class="btn-sm btn-success" onclick="openTutorial(0)">🎓 チュートリアル</button>
+        <button class="btn-sm btn-success" onclick="startTutorialBattle()">🎓 AIチュートリアル</button>
         <button class="btn-sm btn-primary" onclick="toggleModal('rulesModal', true)">📖 ルール</button>
         <button class="btn-sm hidden" id="adminOpenBtn" style="background:var(--danger);" onclick="toggleModal('adminModal', true)">管理</button>
         <button class="btn-sm" id="adminLoginOpenBtn" onclick="toggleModal('adminModal', true)">認証</button>
@@ -849,16 +858,16 @@
       Firebase接続中...
     </div>
 
-    <!-- 初心者向けチュートリアル誘導カード -->
+    <!-- 初心者向けAI実践チュートリアル誘導カード -->
     <div class="tutorial-banner-card">
       <div>
-        <div style="font-size:0.88rem; font-weight:800; color:#6ee7b7;">初めて遊ぶ方へ：3分でわかるチュートリアル</div>
-        <div style="font-size:0.76rem; color:#cbd5e1;">構え・役・アイテム・虫眼鏡の使い方をお試し感覚で学べます。</div>
+        <div style="font-size:0.88rem; font-weight:800; color:#6ee7b7;">AIと戦いながら学ぶ実践チュートリアル</div>
+        <div style="font-size:0.76rem; color:#cbd5e1;">構え・役・奪取保護・虫眼鏡をAI戦の中で順番に体験できます。</div>
       </div>
-      <button class="btn-sm btn-success" style="flex:0 0 auto;" onclick="openTutorial(0)">始める</button>
+      <button class="btn-sm btn-success" style="flex:0 0 auto;" onclick="startTutorialBattle()">戦って学ぶ</button>
     </div>
 
-    <!-- 画面1: ロビー（カスタムマッチ / 知らない人とマッチング） -->
+    <!-- 画面1: ロビー（カスタムマッチ / 知らない人とマッチング / AIと対戦） -->
     <section id="lobbySection" class="card">
       <h2>対戦モードを選択</h2>
       <label style="font-size:0.85rem; color:var(--muted);">あなたの名前（観戦時の表示名にもなります）</label>
@@ -866,10 +875,13 @@
 
       <div class="mode-tabs">
         <button id="tabCustomBtn" class="mode-tab active" onclick="switchLobbyMode('custom')">
-          🔑 カスタムマッチ
+          🔑 カスタム
         </button>
         <button id="tabRandomBtn" class="mode-tab" onclick="switchLobbyMode('random')">
-          🌐 知らない人とマッチング
+          🌐 ランダム
+        </button>
+        <button id="tabAiBtn" class="mode-tab" onclick="switchLobbyMode('ai')">
+          🤖 AIと対戦
         </button>
       </div>
 
@@ -912,6 +924,29 @@
           </button>
         </div>
       </div>
+
+      <!-- ③ AIと対戦パネル（弱・中・強選択可能） -->
+      <div id="aiMatchPanel" class="hidden">
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+          通信不要で1人でも遊べるAI対戦です。AIの強さを選んでアイテム準備へ進みます。
+        </p>
+
+        <div style="font-size:0.84rem; font-weight:800; margin-bottom:6px; color:#fde68a;">
+          AIの強さを選択
+        </div>
+        <div class="ai-diff-row">
+          <button id="aiDiffEasyBtn" class="ai-diff-btn" onclick="selectAiDifficulty('easy')">🌱 弱</button>
+          <button id="aiDiffNormalBtn" class="ai-diff-btn active" onclick="selectAiDifficulty('normal')">⚔️ 中</button>
+          <button id="aiDiffHardBtn" class="ai-diff-btn" onclick="selectAiDifficulty('hard')">🔥 強</button>
+        </div>
+        <div id="aiDiffDesc" style="font-size:0.78rem; color:#cbd5e1; margin-bottom:12px; background:#0b1120; padding:8px 10px; border-radius:10px; border:1px solid var(--border);">
+          ⚔️ 中：HPや戦況に応じて回復・防御・攻めを使い分けるバランス型AIです。
+        </div>
+
+        <button class="btn-success" style="width:100%; font-size:1.05rem; padding:13px;" onclick="startAiSession()">
+          🤖 この強さでAI戦の準備へ進む
+        </button>
+      </div>
     </section>
 
     <!-- 画面2: 準備フェーズ（アイテム3つ選択・準備完了） -->
@@ -943,14 +978,30 @@
       </div>
     </section>
 
-    <!-- 画面3: バトル / 観戦フェーズ -->
+    <!-- 画面3: バトル / AI対戦 / チュートリアル / 観戦フェーズ -->
     <section id="battleSection" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="font-size:0.85rem; color:var(--muted);">
           ルーム: <strong id="battleRoomCode" style="color:#fff;">----</strong> / ラウンド <strong id="roundNum">1</strong>
           <span id="spectatorBadge" class="badge badge-spec hidden" style="margin-left:4px;">👀 観戦中</span>
+          <span id="aiModeBadge" class="badge badge-first hidden" style="margin-left:4px;">🤖 AI戦</span>
         </span>
         <button class="btn-sm btn-danger" onclick="leaveRoom()">退出</button>
+      </div>
+
+      <!-- チュートリアル進行ガイドカード（AI実践チュートリアル中のみ表示） -->
+      <div id="tutorialGuideCard" class="tut-guide-card hidden">
+        <div class="tut-guide-top">
+          <span id="tutGuideStepLabel" class="tut-guide-step">🎓 チュートリアル 1/4</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-sm" onclick="prevTutorialGuide()">← 前へ</button>
+            <button id="tutGuideNextBtn" class="btn-sm btn-primary" onclick="nextTutorialGuide()">次へ →</button>
+          </div>
+        </div>
+        <div id="tutGuideTitle" class="tut-guide-title">STEP 1：構えを選んでAIと勝負しよう</div>
+        <div id="tutGuideBody" class="tut-guide-body">
+          まずは下の「⚔️ 攻め」か「🛡️ 守り」を押して、ラウンド開始前の構えを決めましょう。
+        </div>
       </div>
 
       <!-- 効果発動バナー -->
@@ -1077,8 +1128,8 @@
         </div>
       </div>
 
-      <!-- 野次送信カード -->
-      <div class="card" style="border-color:rgba(168, 85, 247, 0.5);">
+      <!-- 野次送信カード（オンラインPvP時のみ表示） -->
+      <div id="yajiCard" class="card" style="border-color:rgba(168, 85, 247, 0.5);">
         <h2 style="color:#d8b4fe;">📣 画面に野次を飛ばす</h2>
         <div class="row" style="margin-bottom:8px;">
           <input type="text" id="yajiInput" maxlength="40" placeholder="野次を入力（例：そこは攻めだろ！、ヒフミ来い！）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter')sendYaji()" />
@@ -1099,90 +1150,16 @@
     </section>
   </div>
 
-  <!-- 初心者向けチュートリアルモーダル -->
-  <div id="tutorialModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('tutorialModal',false)">
-    <div class="modal-content">
-      <h2 style="margin-top:0; color:#6ee7b7;">🎓 初心者チュートリアル（<span id="tutorialStepLabel">1/4</span>）</h2>
-
-      <div class="step-dots" id="tutorialDots">
-        <div class="step-dot"></div>
-        <div class="step-dot"></div>
-        <div class="step-dot"></div>
-        <div class="step-dot"></div>
-      </div>
-
-      <!-- Step 1: 基本の流れと構え -->
-      <div id="tutStep0" class="tutorial-box">
-        <h3>STEP 1：まずはHP20勝負と「攻め／守り」</h3>
-        <p style="margin:0 0 8px;">お互い <strong>HP20</strong> からスタートし、相手のHPを <strong>0</strong> にしたら勝ちです。</p>
-        <ul style="margin:0; padding-left:18px;">
-          <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります。</li>
-          <li>サイコロを振る前に、両者が同時に <strong>「⚔️ 攻め」か「🛡️ 守り」</strong> を選びます。</li>
-          <li><strong>攻め</strong>は勝ったときのダメージが増え、<strong>守り</strong>は反撃ダメージを抑えやすい構えです。</li>
-        </ul>
-      </div>
-
-      <!-- Step 2: 役と出目お試し -->
-      <div id="tutStep1" class="tutorial-box hidden">
-        <h3>STEP 2：サイコロの役とダメージ</h3>
-        <ul style="margin:0 0 8px; padding-left:18px;">
-          <li><strong>ピンゾロ（1-1-1）</strong>：基本 <strong>5</strong> ダメージ（最強）</li>
-          <li><strong>アラシ（222〜666）</strong>：基本 <strong>3</strong> ダメージ</li>
-          <li><strong>シゴロ（4-5-6）</strong>：基本 <strong>2</strong> ダメージ</li>
-          <li><strong>普通の目（ペア＋残り1つ）</strong>：基本 <strong>1</strong> ダメージ</li>
-          <li><strong>役なし（目なし）</strong>：振り直し可能 / <strong>ヒフミ（1-2-3）</strong>：即負け＆被ダメ2倍</li>
-        </ul>
-
-        <div class="tutorial-practice">
-          <div style="font-size:0.78rem; color:#fde68a; font-weight:800; margin-bottom:6px;">🎲 出目お試し体験</div>
-          <div class="dice-row" style="margin:6px 0;">
-            <div class="die" id="tutDie0" style="width:48px; height:48px; font-size:1.4rem;">?</div>
-            <div class="die" id="tutDie1" style="width:48px; height:48px; font-size:1.4rem;">?</div>
-            <div class="die" id="tutDie2" style="width:48px; height:48px; font-size:1.4rem;">?</div>
-          </div>
-          <div id="tutRoleText" style="font-size:0.86rem; font-weight:800; color:var(--accent); margin-bottom:6px;">ボタンを押して試そう！</div>
-          <button class="btn-sm btn-primary" onclick="rollTutorialDice()">サイコロをお試しで振る</button>
-        </div>
-      </div>
-
-      <!-- Step 3: 持ち込みアイテムと奪取保護 -->
-      <div id="tutStep2" class="tutorial-box hidden">
-        <h3>STEP 3：持ち込みアイテム（3つ）＆ 奪取保護</h3>
-        <ul style="margin:0; padding-left:18px;">
-          <li>準備画面でアイテムを <strong>3つ</strong> 選んでバトルに持ち込みます（HP8回復は最大2個）。</li>
-          <li><strong>🛡️ 奪取保護</strong>：相手から「敵アイテム奪取」を使われても、<strong>自分のアイテムは奪われません</strong>。</li>
-          <li>自分が「敵アイテム奪取」を使うと、虫眼鏡で<strong>開示済みの相手アイテムを指定奪取</strong>するか、<strong>ランダム奪取</strong>を選べます。</li>
-        </ul>
-      </div>
-
-      <!-- Step 4: 特別アイテム -->
-      <div id="tutStep3" class="tutorial-box hidden">
-        <h3>STEP 4：特別アイテム（虫眼鏡＆しっぽ切りハサミ）</h3>
-        <ul style="margin:0; padding-left:18px;">
-          <li><strong>🔍 虫眼鏡</strong>：1回使うごとに相手の未開示アイテムを <strong>1種類ずつ</strong> カード表示で開示します（攻撃力バフはなし）。</li>
-          <li><strong>✂️ しっぽ切りハサミ</strong>：自分のHPを5減らして、ランダムなアイテムを1つ獲得します。</li>
-          <li><strong>⚠️ 注意点</strong>：特別アイテムを使うと、そのラウンドの<strong>被ダメージが均一2倍</strong>になります。使いどころを見極めましょう！</li>
-        </ul>
-      </div>
-
-      <div class="row" style="margin-top:8px;">
-        <button id="tutPrevBtn" class="btn-sm" onclick="prevTutorialStep()">← 前へ</button>
-        <button id="tutNextBtn" class="btn-sm btn-primary" onclick="nextTutorialStep()">次へ →</button>
-      </div>
-      <button class="btn-sm" style="width:100%; margin-top:8px;" onclick="toggleModal('tutorialModal',false)">チュートリアルを閉じる</button>
-    </div>
-  </div>
-
   <!-- 分かりやすいルール解説モーダル -->
   <div id="rulesModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('rulesModal',false)">
     <div class="modal-content">
-      <h2 style="margin-top:0; color:var(--accent);">📖 チンチロバトル PvP ルール解説</h2>
+      <h2 style="margin-top:0; color:var(--accent);">📖 チンチロバトル PvP &amp; AI ルール解説</h2>
 
       <div class="rule-box">
         <h3>1. 勝利条件とラウンドの流れ</h3>
         <ul>
           <li>お互い <strong>HP20</strong> からスタートし、相手のHPを <strong>0</strong> にしたら勝ちです。</li>
-          <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者が先行）。</li>
+          <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者またはプレイヤーが先行）。</li>
           <li>まず両者が同時に <strong>「⚔️ 攻め」か「🛡️ 守り」</strong> を選び、その後 <strong>先行 → 後行</strong> の順でサイコロを振ります。</li>
           <li>役なし（目なし）が出たときは、残り振り直し回数の範囲で振り直せます。</li>
         </ul>
@@ -1427,6 +1404,29 @@
       }
     };
 
+    const TUTORIAL_GUIDES = [
+      {
+        step: "🎓 AI実践チュートリアル 1/4",
+        title: "STEP 1：まずは「攻め／守り」の構えを選んでAIと勝負！",
+        body: "お互いHP20からスタートします。下の「⚔️ 攻め」か「🛡️ 守り」を押して構えを決めましょう。"
+      },
+      {
+        step: "🎓 AI実践チュートリアル 2/4",
+        title: "STEP 2：サイコロを振って役とダメージを確認！",
+        body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、ヒフミ(1-2-3)は即負け＆被ダメ2倍です。サイコロを振ってみましょう！"
+      },
+      {
+        step: "🎓 AI実践チュートリアル 3/4",
+        title: "STEP 3：持ち込みアイテム＆奪取保護を試そう！",
+        body: "相手から奪取されても自分のアイテムは奪われません。自分が「敵アイテム奪取」を使うときは開示済み指定かランダムを選べます。"
+      },
+      {
+        step: "🎓 AI実践チュートリアル 4/4",
+        title: "STEP 4：特別アイテム（虫眼鏡・しっぽ切りハサミ）を活用！",
+        body: "虫眼鏡は1回につき相手アイテムを1種開示します。特別アイテムを使うとそのラウンドの被ダメは均一2倍になるので注意してAIを倒しましょう！"
+      }
+    ];
+
     // アプリ状態
     let currentUser = null;
     let isAdmin = false;
@@ -1444,76 +1444,18 @@
     let specialMenuOpen = false;
     let pendingStealSlotId = null;
     let lastShownFxId = null;
-    let tutorialStep = 0;
+
+    // ローカルAI戦 / チュートリアル戦用状態
+    let localMode = null; // null | "ai" | "tutorial"
+    let aiDifficulty = "normal"; // "easy" | "normal" | "hard"
+    let tutorialGuideIndex = 0;
+    let aiActionTimer = null;
 
     let localCheat = {
       enabled: false,
       rollIndex: 1,
       dice: [1, 1, 1]
     };
-
-    // ==========================================
-    // チュートリアル進行＆お試しロール
-    // ==========================================
-    function openTutorial(stepIndex = 0) {
-      tutorialStep = Math.max(0, Math.min(3, stepIndex));
-      renderTutorialStep();
-      toggleModal("tutorialModal", true);
-    }
-
-    function renderTutorialStep() {
-      document.getElementById("tutorialStepLabel").textContent = `${tutorialStep + 1}/4`;
-      for (let i = 0; i < 4; i++) {
-        const el = document.getElementById(`tutStep${i}`);
-        if (el) el.classList.toggle("hidden", i !== tutorialStep);
-      }
-
-      const dots = document.querySelectorAll("#tutorialDots .step-dot");
-      dots.forEach((dot, idx) => {
-        dot.classList.remove("active", "done");
-        if (idx < tutorialStep) dot.classList.add("done");
-        else if (idx === tutorialStep) dot.classList.add("active");
-      });
-
-      document.getElementById("tutPrevBtn").disabled = (tutorialStep === 0);
-      document.getElementById("tutNextBtn").textContent = (tutorialStep === 3) ? "完了 ✓" : "次へ →";
-    }
-
-    function prevTutorialStep() {
-      if (tutorialStep > 0) {
-        tutorialStep -= 1;
-        renderTutorialStep();
-      }
-    }
-
-    function nextTutorialStep() {
-      if (tutorialStep < 3) {
-        tutorialStep += 1;
-        renderTutorialStep();
-      } else {
-        toggleModal("tutorialModal", false);
-      }
-    }
-
-    function rollTutorialDice() {
-      const dice = [0, 1, 2].map(() => Math.floor(Math.random() * 6) + 1);
-      dice.forEach((v, idx) => {
-        const el = document.getElementById(`tutDie${idx}`);
-        if (el) {
-          el.textContent = v;
-          el.className = "die" + (v === 1 ? " pin" : "");
-        }
-      });
-      const res = evaluateDice(dice);
-      const txt = document.getElementById("tutRoleText");
-      if (txt) {
-        txt.textContent = res.isHifumi
-          ? `${res.name} → 即負け＆被ダメ2倍！`
-          : res.isNoRole
-            ? `${res.name} → 振り直し可能！`
-            : `${res.name} → 基本 ${res.baseDmg} ダメージ！`;
-      }
-    }
 
     // ==========================================
     // 2. 認証・初期化
@@ -1539,8 +1481,12 @@
       updateAdminUI();
     });
 
+    function isLocalSession() {
+      return localMode === "ai" || localMode === "tutorial";
+    }
+
     function isSpectator() {
-      return myRoleKey === "spectator";
+      return !isLocalSession() && myRoleKey === "spectator";
     }
 
     function normalizeBuffs(rawBuffs) {
@@ -1557,13 +1503,20 @@
       }, rawBuffs || {});
     }
 
+    function clearAiTimer() {
+      if (aiActionTimer) {
+        clearTimeout(aiActionTimer);
+        aiActionTimer = null;
+      }
+    }
+
     // ==========================================
     // 3. 攻撃・反撃・ダメージ表記エフェクト演出
     // ==========================================
     function triggerCombatFx(fx) {
       if (!fx || !fx.id || fx.id === lastShownFxId) return;
       lastShownFxId = fx.id;
-      if (fx.createdAt && fx.createdAt < roomEnteredAt - 3000) return;
+      if (!isLocalSession() && fx.createdAt && fx.createdAt < roomEnteredAt - 3000) return;
 
       const overlay = document.getElementById("combatFxOverlay");
       const container = document.getElementById("mainContainer");
@@ -1697,13 +1650,36 @@
       await auth.signOut();
     }
 
+    async function persistRoomOrLocal(patchFn) {
+      if (isLocalSession()) {
+        patchFn(latestRoomData);
+        renderRoom(latestRoomData);
+        scheduleAiNextStepIfNeeded();
+        return;
+      }
+      if (!currentRoomCode) return;
+    }
+
     async function adminSetHp(target) {
-      if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
+      if (!isAdmin || isSpectator() || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
       if (!latestRoomData[targetKey]) return;
 
       const inputId = target === "me" ? "adminMyHpInput" : "adminOppHpInput";
       const val = Math.max(0, Math.min(MAX_HP, Number(document.getElementById(inputId).value) || 0));
+
+      if (isLocalSession()) {
+        latestRoomData[targetKey].hp = val;
+        if (val === 0 && latestRoomData.status === "battle") {
+          const winnerKey = targetKey === "p1" ? "p2" : "p1";
+          latestRoomData.status = "finished";
+          latestRoomData.winner = winnerKey;
+          latestRoomData.lastBanner = `🏆 決着！ ${latestRoomData[winnerKey].name} の勝利！`;
+        }
+        appendLocalLog(`[システム] ${latestRoomData[targetKey].name} のHPが ${val} になりました。`);
+        renderRoom(latestRoomData);
+        return;
+      }
 
       const updates = { [`${targetKey}/hp`]: val };
       if (val === 0 && latestRoomData.status === "battle") {
@@ -1717,7 +1693,7 @@
     }
 
     async function adminDealDamage(target) {
-      if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
+      if (!isAdmin || isSpectator() || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
       const atkKey = targetKey === "p1" ? "p2" : "p1";
       const targetPlayer = latestRoomData[targetKey];
@@ -1726,17 +1702,34 @@
 
       const dmg = Math.max(1, Math.min(20, Number(document.getElementById("adminDmgInput").value) || 1));
       const nextHp = Math.max(0, targetPlayer.hp - dmg);
+      const fx = {
+        id: `admin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type: "attack",
+        attackerName: atkPlayer?.name || "システム",
+        defenderName: targetPlayer.name,
+        damage: dmg,
+        createdAt: Date.now()
+      };
+
+      if (isLocalSession()) {
+        targetPlayer.hp = nextHp;
+        latestRoomData.lastBanner = `${targetPlayer.name} に ${dmg} ダメージ！`;
+        latestRoomData.lastFx = fx;
+        if (nextHp === 0 && latestRoomData.status === "battle") {
+          const winnerKey = targetKey === "p1" ? "p2" : "p1";
+          latestRoomData.status = "finished";
+          latestRoomData.winner = winnerKey;
+          latestRoomData.lastBanner = `🏆 決着！ ${latestRoomData[winnerKey].name} の勝利！`;
+        }
+        appendLocalLog(`${targetPlayer.name} に ${dmg} ダメージ！（残りHP: ${nextHp}）`);
+        renderRoom(latestRoomData);
+        return;
+      }
+
       const updates = {
         [`${targetKey}/hp`]: nextHp,
         lastBanner: `${targetPlayer.name} に ${dmg} ダメージ！`,
-        lastFx: {
-          id: `admin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          type: "attack",
-          attackerName: atkPlayer?.name || "システム",
-          defenderName: targetPlayer.name,
-          damage: dmg,
-          createdAt: Date.now()
-        }
+        lastFx: fx
       };
 
       if (nextHp === 0 && latestRoomData.status === "battle") {
@@ -1750,10 +1743,19 @@
     }
 
     async function adminResetMyItems() {
-      if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
+      if (!isAdmin || isSpectator() || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const myBuffs = normalizeBuffs(latestRoomData[myRoleKey]?.buffs);
       myBuffs.usedMagnifierThisRound = false;
       myBuffs.usedScissorsThisRound = false;
+
+      if (isLocalSession()) {
+        latestRoomData[myRoleKey].usedItems = {};
+        latestRoomData[myRoleKey].buffs = myBuffs;
+        renderRoom(latestRoomData);
+        alert("自分の手持ちアイテム・特別アイテムをすべて使用可能に戻しました。");
+        return;
+      }
+
       await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({
         usedItems: {},
         buffs: myBuffs
@@ -1762,19 +1764,489 @@
     }
 
     // ==========================================
-    // 5. マッチングモード切替・カスタム・ランダムマッチ
+    // 5. マッチングモード切替・AI戦（弱・中・強）・AIチュートリアル
     // ==========================================
     function switchLobbyMode(mode) {
-      const isCustom = mode === "custom";
-      document.getElementById("tabCustomBtn").classList.toggle("active", isCustom);
-      document.getElementById("tabRandomBtn").classList.toggle("active", !isCustom);
-      document.getElementById("customMatchPanel").classList.toggle("hidden", !isCustom);
-      document.getElementById("randomMatchPanel").classList.toggle("hidden", isCustom);
-      if (isCustom && isSearchingRandom) {
+      document.getElementById("tabCustomBtn").classList.toggle("active", mode === "custom");
+      document.getElementById("tabRandomBtn").classList.toggle("active", mode === "random");
+      document.getElementById("tabAiBtn").classList.toggle("active", mode === "ai");
+
+      document.getElementById("customMatchPanel").classList.toggle("hidden", mode !== "custom");
+      document.getElementById("randomMatchPanel").classList.toggle("hidden", mode !== "random");
+      document.getElementById("aiMatchPanel").classList.toggle("hidden", mode !== "ai");
+
+      if (mode !== "random" && isSearchingRandom) {
         cancelRandomMatching();
       }
     }
 
+    function selectAiDifficulty(diff) {
+      aiDifficulty = diff;
+      document.getElementById("aiDiffEasyBtn").classList.toggle("active", diff === "easy");
+      document.getElementById("aiDiffNormalBtn").classList.toggle("active", diff === "normal");
+      document.getElementById("aiDiffHardBtn").classList.toggle("active", diff === "hard");
+
+      const descEl = document.getElementById("aiDiffDesc");
+      if (diff === "easy") {
+        descEl.textContent = "🌱 弱：構えやアイテム使用がランダムな初心者向けAIです。";
+      } else if (diff === "hard") {
+        descEl.textContent = "🔥 強：低HP時の回復や有利な構え・アイテムを積極的に使う上級向けAIです。";
+      } else {
+        descEl.textContent = "⚔️ 中：HPや戦況に応じて回復・防御・攻めを使い分けるバランス型AIです。";
+      }
+    }
+
+    function buildAiItemsByDifficulty(diff) {
+      const poolByDiff = {
+        easy: ["heal_8", "even_dice", "odd_dice", "prob_shigoro", "extra_rolls"],
+        normal: ["heal_8", "drain_4", "nullify_dmg", "prob_shigoro", "force_hifumi", "double_atk"],
+        hard: ["heal_8", "drain_4", "nullify_dmg", "force_hifumi", "double_atk", "prob_shigoro"]
+      };
+      const pool = poolByDiff[diff] || poolByDiff.normal;
+      const chosen = [];
+      for (let i = 0; i < 3; i++) {
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        chosen.push({
+          slotId: `ai_slot_${i}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          itemId: id
+        });
+      }
+      return chosen;
+    }
+
+    function startAiSession() {
+      clearAiTimer();
+      localMode = "ai";
+      myRoleKey = "p1";
+      currentRoomCode = `AI-${aiDifficulty.toUpperCase()}`;
+      selectedPrepItems = [];
+      myRollAttemptCount = 0;
+      revealedOppSlotIds = [];
+      specialMenuOpen = false;
+      pendingStealSlotId = null;
+      lastShownFxId = null;
+      tutorialGuideIndex = 0;
+      renderItemSelector();
+
+      const diffLabel = aiDifficulty === "easy" ? "AI（弱）" : aiDifficulty === "hard" ? "AI（強）" : "AI（中）";
+      const aiPlayer = createPlayerState("ai_bot", diffLabel);
+      aiPlayer.items = buildAiItemsByDifficulty(aiDifficulty);
+      aiPlayer.ready = true;
+
+      latestRoomData = {
+        status: "prep",
+        round: 1,
+        firstPlayer: "p1",
+        turnPlayer: "p1",
+        phase: "stance",
+        rollsLeft: 3,
+        dice: [1, 1, 1],
+        lastBanner: `${diffLabel} との対戦準備中です。アイテムを3つ選んで「準備完了にする」を押してください。`,
+        lastFx: null,
+        winner: null,
+        p1: createPlayerState(currentUser?.uid || "local_user", getPlayerName()),
+        p2: aiPlayer,
+        logs: [`${diffLabel} モードを選択しました。アイテムを3つ選んでください。`]
+      };
+
+      renderRoom(latestRoomData);
+    }
+
+    function startTutorialBattle() {
+      clearAiTimer();
+      localMode = "tutorial";
+      aiDifficulty = "easy";
+      myRoleKey = "p1";
+      currentRoomCode = "TUT-AI";
+      selectedPrepItems = [];
+      myRollAttemptCount = 0;
+      revealedOppSlotIds = [];
+      specialMenuOpen = false;
+      pendingStealSlotId = null;
+      lastShownFxId = null;
+      tutorialGuideIndex = 0;
+
+      const starterIds = ["heal_8", "nullify_dmg", "steal_item"];
+      const myStarterSlots = starterIds.map((itemId, idx) => ({
+        slotId: `tut_my_${idx}`,
+        itemId
+      }));
+      const aiStarterSlots = [
+        { slotId: "tut_ai_0", itemId: "prob_shigoro" },
+        { slotId: "tut_ai_1", itemId: "heal_8" },
+        { slotId: "tut_ai_2", itemId: "even_dice" }
+      ];
+
+      const p1 = createPlayerState("local_user", getPlayerName());
+      p1.items = myStarterSlots;
+      p1.ready = true;
+
+      const p2 = createPlayerState("tut_ai_bot", "先生AI（弱）");
+      p2.items = aiStarterSlots;
+      p2.ready = true;
+
+      latestRoomData = {
+        status: "battle",
+        round: 1,
+        firstPlayer: "p1",
+        turnPlayer: "p1",
+        phase: "stance",
+        rollsLeft: 3,
+        dice: [1, 1, 1],
+        lastBanner: "🎓 AI実践チュートリアル開始！まずは構え（攻め／守り）を選んでみましょう。",
+        lastFx: null,
+        winner: null,
+        p1,
+        p2,
+        logs: ["=== AI実践チュートリアル開始！ ==="]
+      };
+
+      renderRoom(latestRoomData);
+      scheduleAiNextStepIfNeeded();
+    }
+
+    function renderTutorialGuide() {
+      const card = document.getElementById("tutorialGuideCard");
+      if (localMode !== "tutorial" || !latestRoomData) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      const g = TUTORIAL_GUIDES[tutorialGuideIndex] || TUTORIAL_GUIDES[0];
+      document.getElementById("tutGuideStepLabel").textContent = g.step;
+      document.getElementById("tutGuideTitle").textContent = g.title;
+      document.getElementById("tutGuideBody").textContent = g.body;
+      document.getElementById("tutGuideNextBtn").textContent =
+        tutorialGuideIndex === TUTORIAL_GUIDES.length - 1 ? "完了 ✓" : "次へ →";
+    }
+
+    function prevTutorialGuide() {
+      if (tutorialGuideIndex > 0) {
+        tutorialGuideIndex -= 1;
+        renderTutorialGuide();
+      }
+    }
+
+    function nextTutorialGuide() {
+      if (tutorialGuideIndex < TUTORIAL_GUIDES.length - 1) {
+        tutorialGuideIndex += 1;
+        renderTutorialGuide();
+      } else {
+        document.getElementById("tutorialGuideCard").classList.add("hidden");
+      }
+    }
+
+    function chooseAiStance(data) {
+      const ai = data.p2;
+      if (!ai) return "attack";
+      if (aiDifficulty === "easy") {
+        return Math.random() < 0.5 ? "attack" : "defend";
+      }
+      if (aiDifficulty === "hard") {
+        if (ai.hp <= 7) return "defend";
+        return Math.random() < 0.65 ? "attack" : "defend";
+      }
+      // normal
+      if (ai.hp <= 6) return "defend";
+      return Math.random() < 0.55 ? "attack" : "defend";
+    }
+
+    function maybeUseAiItemBeforeRoll(data) {
+      const ai = data.p2;
+      const me = data.p1;
+      if (!ai || !me) return false;
+      const used = { ...(ai.usedItems || {}) };
+      const unusedSlots = (ai.items || []).filter(it => !used[it.slotId]);
+      if (unusedSlots.length === 0) return false;
+
+      const shouldAct =
+        aiDifficulty === "easy" ? Math.random() < 0.25 :
+        aiDifficulty === "hard" ? Math.random() < 0.65 :
+        Math.random() < 0.42;
+
+      if (!shouldAct) return false;
+
+      let chosen = null;
+      if (ai.hp <= 10) {
+        chosen = unusedSlots.find(it => it.itemId === "heal_8" || it.itemId === "nullify_dmg");
+      }
+      if (!chosen && aiDifficulty !== "easy") {
+        chosen = unusedSlots.find(it => it.itemId === "drain_4" || it.itemId === "prob_shigoro" || it.itemId === "force_hifumi");
+      }
+      if (!chosen && aiDifficulty === "easy") {
+        chosen = unusedSlots[Math.floor(Math.random() * unusedSlots.length)];
+      }
+      if (!chosen) return false;
+
+      used[chosen.slotId] = true;
+      ai.usedItems = used;
+      const aiBuffs = normalizeBuffs(ai.buffs);
+      const myBuffs = normalizeBuffs(me.buffs);
+      let msg = `${ai.name} が【${ITEMS[chosen.itemId]?.short || chosen.itemId}】を使用！`;
+
+      if (chosen.itemId === "heal_8") {
+        const before = ai.hp;
+        ai.hp = Math.min(MAX_HP, ai.hp + 8);
+        msg += `（HP ${before} → ${ai.hp} に+8回復！）`;
+      } else if (chosen.itemId === "drain_4") {
+        const absorbed = Math.min(4, me.hp);
+        me.hp = Math.max(0, me.hp - 4);
+        ai.hp = Math.min(MAX_HP, ai.hp + absorbed);
+        msg += `（${me.name} からHP${absorbed}吸収！）`;
+      } else if (chosen.itemId === "nullify_dmg") {
+        aiBuffs.nullifyDmg = true;
+        msg += "（次の被ダメージを1回無効化！）";
+      } else if (chosen.itemId === "prob_shigoro") {
+        aiBuffs.probShigoroLeft = 2;
+        msg += "（2回のロールでシゴロ確率UP！）";
+      } else if (chosen.itemId === "force_hifumi") {
+        myBuffs.forceHifumiNext = true;
+        msg += `（${me.name} の次の出目を1-2-3に固定！）`;
+      } else if (chosen.itemId === "even_dice") {
+        aiBuffs.nextParity = "even";
+        msg += "（次の出目が偶数のみ！）";
+      } else if (chosen.itemId === "odd_dice") {
+        aiBuffs.nextParity = "odd";
+        msg += "（次の出目が奇数のみ！）";
+      } else if (chosen.itemId === "extra_rolls" && data.turnPlayer === "p2") {
+        data.rollsLeft = (data.rollsLeft || 0) + 2;
+        msg += `（残り振り直し+${2}回！）`;
+      }
+
+      ai.buffs = aiBuffs;
+      me.buffs = myBuffs;
+      data.lastBanner = msg;
+      appendLocalLog(msg);
+
+      if (me.hp <= 0) {
+        data.status = "finished";
+        data.winner = "p2";
+        data.lastBanner = `🏆 決着！ ${ai.name} の勝利！`;
+      } else if (ai.hp <= 0) {
+        data.status = "finished";
+        data.winner = "p1";
+        data.lastBanner = `🏆 決着！ ${me.name} の勝利！`;
+      }
+      return true;
+    }
+
+    function scheduleAiNextStepIfNeeded() {
+      clearAiTimer();
+      if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
+
+      const data = latestRoomData;
+
+      // 構えフェーズでAIが未選択なら自動で構えを決定
+      if (data.phase === "stance" && data.p1?.stance && !data.p2?.stance) {
+        aiActionTimer = setTimeout(() => {
+          if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
+          latestRoomData.p2.stance = chooseAiStance(latestRoomData);
+          appendLocalLog(`${latestRoomData.p2.name} が構えを決定しました。`);
+
+          if (latestRoomData.p1.stance && latestRoomData.p2.stance && latestRoomData.phase === "stance") {
+            const firstKey = latestRoomData.firstPlayer || "p1";
+            const firstName = latestRoomData[firstKey]?.name || "先行";
+            latestRoomData.phase = "roll";
+            latestRoomData.turnPlayer = firstKey;
+            latestRoomData.rollsLeft = 3;
+            latestRoomData.lastBanner = `🎲 両者の構え決定！先行 ${firstName} からサイコロを振ってください`;
+          }
+          renderRoom(latestRoomData);
+          scheduleAiNextStepIfNeeded();
+        }, 650);
+        return;
+      }
+
+      // ロールフェーズでAIの番なら自動でロール進行
+      if (data.phase === "roll" && data.turnPlayer === "p2") {
+        aiActionTimer = setTimeout(() => {
+          runLocalAiRollTurn();
+        }, 750);
+      }
+    }
+
+    function runLocalAiRollTurn() {
+      if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
+      if (latestRoomData.phase !== "roll" || latestRoomData.turnPlayer !== "p2") return;
+
+      const data = latestRoomData;
+      const ai = data.p2;
+      const me = data.p1;
+
+      if (data.rollsLeft === 3) {
+        maybeUseAiItemBeforeRoll(data);
+        if (data.status === "finished") {
+          renderRoom(data);
+          return;
+        }
+      }
+
+      const attemptNum = 4 - (data.rollsLeft || 3);
+      const { dice, consumedBuffs, note } = generateDiceForPlayer(ai.buffs || {}, attemptNum);
+      ai.buffs = consumedBuffs;
+      const evalRes = evaluateDice(dice);
+      const nextRollsLeft = Math.max(0, (data.rollsLeft || 1) - 1);
+
+      data.dice = dice;
+      data.rollsLeft = nextRollsLeft;
+      data.lastBanner = note || `${ai.name} の出目: [${dice.join("-")}] → ${evalRes.name}`;
+      appendLocalLog(`${ai.name} のロール(${attemptNum}回目): [${dice.join("-")}] → ${evalRes.name}`);
+
+      if (evalRes.isNoRole && nextRollsLeft > 0) {
+        renderRoom(data);
+        scheduleAiNextStepIfNeeded();
+        return;
+      }
+
+      ai.roundResult = evalRes;
+
+      if (data.firstPlayer === "p2") {
+        data.turnPlayer = "p1";
+        data.phase = "roll";
+        data.rollsLeft = 3;
+        data.lastBanner = `先行 ${ai.name} の出目確定（${evalRes.name}）！後行 ${me.name} がサイコロを振ります`;
+        appendLocalLog(`先行 ${ai.name} の役が確定！後行 ${me.name} はサイコロを振ってください。`);
+        renderRoom(data);
+      } else {
+        resolveLocalRound(data);
+      }
+    }
+
+    function resolveLocalRound(data) {
+      const firstKey = data.firstPlayer;
+      const secondKey = firstKey === "p1" ? "p2" : "p1";
+      const firstP = data[firstKey];
+      const secondP = data[secondKey];
+
+      const r1 = firstP.roundResult;
+      const r2 = secondP.roundResult;
+
+      let firstWins = true;
+      if (r1.isHifumi && r2.isHifumi) {
+        firstWins = true;
+      } else if (r1.isHifumi) {
+        firstWins = false;
+      } else if (r2.isHifumi) {
+        firstWins = true;
+      } else if (r1.rank > r2.rank) {
+        firstWins = true;
+      } else if (r1.rank < r2.rank) {
+        firstWins = false;
+      } else {
+        if (r1.rank === 2 && r1.pip !== r2.pip) {
+          firstWins = r1.pip > r2.pip;
+        } else {
+          firstWins = true;
+        }
+      }
+
+      const attackerKey = firstWins ? firstKey : secondKey;
+      const defenderKey = firstWins ? secondKey : firstKey;
+      const atkP = data[attackerKey];
+      const defP = data[defenderKey];
+      const atkRes = atkP.roundResult;
+      const defRes = defP.roundResult;
+
+      const atkBuffs = normalizeBuffs(atkP.buffs);
+      const defBuffs = normalizeBuffs(defP.buffs);
+
+      let dmg = 0;
+      if (firstWins) {
+        dmg = atkRes.baseDmg;
+        if (atkP.stance === "attack") dmg *= 2;
+        if (atkBuffs.doubleAtkTurns > 0) dmg *= 2;
+      } else {
+        if (atkP.stance === "attack") {
+          dmg = atkRes.baseDmg;
+        } else if (atkP.stance === "defend") {
+          dmg = Math.floor(atkRes.baseDmg / 2);
+        } else {
+          dmg = atkRes.baseDmg;
+        }
+      }
+
+      if (defRes.isHifumi) dmg *= 2;
+      if (dmg > 0 && defBuffs.pinRisk3xNext) dmg *= 3;
+      if (dmg > 0 && defBuffs.specialTakenDouble) dmg *= 2;
+
+      let finalDamage = dmg;
+      let extraLog = "";
+      if (finalDamage > 0 && defBuffs.nullifyDmg) {
+        finalDamage = 0;
+        defBuffs.nullifyDmg = false;
+        extraLog = `（${defP.name} のダメージ無効が発動し0ダメージ！）`;
+      }
+
+      atkBuffs.specialTakenDouble = false;
+      atkBuffs.usedMagnifierThisRound = false;
+      atkBuffs.usedScissorsThisRound = false;
+
+      defBuffs.specialTakenDouble = false;
+      defBuffs.usedMagnifierThisRound = false;
+      defBuffs.usedScissorsThisRound = false;
+      defBuffs.pinRisk3xNext = false;
+
+      const firstPlayerBuffs = firstKey === attackerKey ? atkBuffs : defBuffs;
+      if (firstPlayerBuffs.doubleAtkTurns > 0) {
+        firstPlayerBuffs.doubleAtkTurns -= 1;
+      }
+
+      atkP.buffs = atkBuffs;
+      defP.buffs = defBuffs;
+      defP.hp = Math.max(0, defP.hp - finalDamage);
+
+      const actionTypeLabel = firstWins ? "攻撃" : "反撃";
+      const resultMsg = `${atkP.name} の${actionTypeLabel}！ ${defP.name} に ${finalDamage} ダメージ！${extraLog}`;
+      appendLocalLog(`【ラウンド${data.round}結果】${resultMsg}`);
+
+      const fxPayload = {
+        id: `local_round_${data.round}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type: firstWins ? "attack" : "counter",
+        attackerName: atkP.name,
+        defenderName: defP.name,
+        damage: finalDamage,
+        createdAt: Date.now()
+      };
+      data.lastFx = fxPayload;
+
+      if (defP.hp <= 0) {
+        data.status = "finished";
+        data.winner = attackerKey;
+        data.lastBanner = `🏆 決着！ ${atkP.name} の勝利！`;
+        renderRoom(data);
+        return;
+      }
+
+      data.round += 1;
+      data.firstPlayer = secondKey;
+      data.turnPlayer = secondKey;
+      data.phase = "stance";
+      data.rollsLeft = 3;
+      data.lastBanner = resultMsg;
+      data.p1.stance = null;
+      data.p1.roundResult = null;
+      data.p2.stance = null;
+      data.p2.roundResult = null;
+
+      if (localMode === "tutorial" && data.round === 2 && tutorialGuideIndex < 1) {
+        tutorialGuideIndex = 1;
+      }
+
+      renderRoom(data);
+      scheduleAiNextStepIfNeeded();
+    }
+
+    function appendLocalLog(text) {
+      if (!latestRoomData) return;
+      const arr = latestRoomData.logs || [];
+      arr.push(text);
+      if (arr.length > 30) arr.shift();
+      latestRoomData.logs = arr;
+    }
+
+    // ==========================================
+    // 6. オンラインマッチング・ルーム管理
+    // ==========================================
     async function startRandomMatching() {
       if (!currentUser) return alert("Firebase接続待機中です。");
       if (isSearchingRandom) return;
@@ -1988,6 +2460,8 @@
     }
 
     function enterRoom(code) {
+      localMode = null;
+      clearAiTimer();
       currentRoomCode = code;
       selectedPrepItems = [];
       myRollAttemptCount = 0;
@@ -2013,7 +2487,7 @@
     }
 
     // ==========================================
-    // 6. 観戦者の野次（画面を横切るアニメーション）
+    // 7. 観戦者の野次（画面を横切るアニメーション）
     // ==========================================
     function listenYaji(code) {
       if (yajiListener) db.ref(`chinchiro/${code}/yaji`).off("child_added", yajiListener);
@@ -2026,7 +2500,7 @@
     }
 
     async function sendYaji() {
-      if (!currentRoomCode || !currentUser) return;
+      if (isLocalSession() || !currentRoomCode || !currentUser) return;
       const input = document.getElementById("yajiInput");
       const text = input.value.trim();
       if (!text) return;
@@ -2035,7 +2509,7 @@
     }
 
     async function sendQuickYaji(text) {
-      if (!currentRoomCode || !currentUser) return;
+      if (isLocalSession() || !currentRoomCode || !currentUser) return;
       await postYajiText(text);
     }
 
@@ -2083,16 +2557,19 @@
     }
 
     async function leaveRoom() {
-      if (currentRoomCode && roomListener) {
+      clearAiTimer();
+      if (!isLocalSession() && currentRoomCode && roomListener) {
         db.ref(`chinchiro/${currentRoomCode}`).off("value", roomListener);
       }
-      if (currentRoomCode && yajiListener) {
+      if (!isLocalSession() && currentRoomCode && yajiListener) {
         db.ref(`chinchiro/${currentRoomCode}/yaji`).off("child_added", yajiListener);
       }
       resetToLobby();
     }
 
     function resetToLobby() {
+      clearAiTimer();
+      localMode = null;
       currentRoomCode = null;
       myRoleKey = null;
       latestRoomData = null;
@@ -2103,6 +2580,7 @@
       isSearchingRandom = false;
       document.getElementById("randomIdleBox").classList.remove("hidden");
       document.getElementById("randomSearchingBox").classList.add("hidden");
+      document.getElementById("tutorialGuideCard").classList.add("hidden");
       document.getElementById("yajiStage").innerHTML = "";
       document.getElementById("combatFxOverlay").innerHTML = "";
       document.getElementById("lobbySection").classList.remove("hidden");
@@ -2165,15 +2643,32 @@
     }
 
     async function toggleReady() {
-      if (isSpectator() || !currentRoomCode || !myRoleKey || selectedPrepItems.length !== 3) return;
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
-      const me = latestRoomData[myRoleKey];
-      const nextReady = !me.ready;
-
+      if (isSpectator() || !myRoleKey || selectedPrepItems.length !== 3) return;
       const slotItems = selectedPrepItems.map((itemId, idx) => ({
         slotId: `slot_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         itemId
       }));
+
+      if (isLocalSession()) {
+        latestRoomData[myRoleKey].items = slotItems;
+        latestRoomData[myRoleKey].ready = true;
+        latestRoomData[myRoleKey].usedItems = {};
+        latestRoomData.status = "battle";
+        latestRoomData.round = 1;
+        latestRoomData.firstPlayer = "p1";
+        latestRoomData.turnPlayer = "p1";
+        latestRoomData.phase = "stance";
+        latestRoomData.rollsLeft = 3;
+        latestRoomData.lastBanner = `⚔️ ${latestRoomData.p2.name} とのバトル開始！両者とも構え（攻め／守り）を選択してください`;
+        appendLocalLog("=== AIバトル開始！ ===");
+        renderRoom(latestRoomData);
+        scheduleAiNextStepIfNeeded();
+        return;
+      }
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const me = latestRoomData[myRoleKey];
+      const nextReady = !me.ready;
 
       await roomRef.child(myRoleKey).update({
         items: slotItems,
@@ -2198,7 +2693,7 @@
     }
 
     // ==========================================
-    // 7. 特別ボタン（虫眼鏡1種ずつ開示）＆ 奪取保護＆アイテム使用
+    // 8. 特別ボタン（虫眼鏡1種ずつ開示）＆ 奪取保護＆アイテム使用
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -2262,16 +2757,25 @@
         bannerMsg += `（HP-5＆【${ITEMS[randomId].short}】獲得／被ダメージ2倍！）`;
       }
 
+      specialMenuOpen = false;
+      document.getElementById("specialChoiceMenu").classList.add("hidden");
+
+      if (isLocalSession()) {
+        me.hp = newHp;
+        me.items = updatedMyItems;
+        me.buffs = myBuffs;
+        data.lastBanner = bannerMsg;
+        appendLocalLog(bannerMsg);
+        renderRoom(data);
+        return;
+      }
+
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       await roomRef.child(myRoleKey).update({
         hp: newHp,
         items: updatedMyItems,
         buffs: myBuffs
       });
-
-      specialMenuOpen = false;
-      document.getElementById("specialChoiceMenu").classList.add("hidden");
-
       await roomRef.update({ lastBanner: bannerMsg });
       await pushLog(currentRoomCode, bannerMsg);
       renderScoutPanel(opp);
@@ -2373,6 +2877,17 @@
       pendingStealSlotId = null;
       document.getElementById("targetedStealPicker").classList.add("hidden");
 
+      if (isLocalSession()) {
+        me.items = myItems;
+        me.usedItems = used;
+        opp.items = oppItems;
+        opp.usedItems = oppUsed;
+        data.lastBanner = bannerMsg;
+        appendLocalLog(bannerMsg);
+        renderRoom(data);
+        return;
+      }
+
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       await roomRef.child(myRoleKey).update({
         items: myItems,
@@ -2407,16 +2922,14 @@
         return;
       }
 
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const myBuffs = normalizeBuffs(me.buffs);
       const oppBuffs = normalizeBuffs(opp.buffs);
 
       let newHp = me.hp;
       let newOppHp = opp.hp;
       let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用！`;
-      const roomUpdates = {};
-      const myUpdates = {};
-      const oppUpdates = {};
+      let addedRollsValue = null;
+      let fxPayload = null;
 
       switch (itemId) {
         case "prob_shigoro":
@@ -2432,7 +2945,6 @@
           oppBuffs.probShigoroLeft = 0;
           oppBuffs.nextParity = null;
           oppBuffs.pinRisk3xNext = false;
-          oppUpdates.buffs = oppBuffs;
           bannerMsg += `（${opp.name} の次の出目を1-2-3に強制固定！）`;
           break;
 
@@ -2449,7 +2961,7 @@
           newHp = Math.min(MAX_HP, newHp + absorbed);
           bannerMsg += `（${opp.name} からHP${absorbed}吸収！ 自分HP:${newHp} / 相手HP:${newOppHp}）`;
           if (absorbed > 0) {
-            roomUpdates.lastFx = {
+            fxPayload = {
               id: `drain_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               type: "attack",
               attackerName: me.name,
@@ -2490,9 +3002,8 @@
             alert("自分がサイコロを振っている最中（ロールフェーズ中）にのみ使用できます。");
             return;
           }
-          const addedRolls = (data.rollsLeft || 0) + 2;
-          roomUpdates.rollsLeft = addedRolls;
-          bannerMsg += `（残り振り直し回数が ${addedRolls} 回に増加！）`;
+          addedRollsValue = (data.rollsLeft || 0) + 2;
+          bannerMsg += `（残り振り直し回数が ${addedRollsValue} 回に増加！）`;
           break;
         }
 
@@ -2507,24 +3018,57 @@
       }
 
       used[slotId] = true;
-      myUpdates.hp = newHp;
-      myUpdates.items = myItems;
-      myUpdates.usedItems = used;
-      myUpdates.buffs = myBuffs;
 
-      oppUpdates.hp = newOppHp;
+      if (newOppHp <= 0 && data.status === "battle") {
+        bannerMsg = `🏆 決着！ ${me.name} の勝利！`;
+      } else if (newHp <= 0 && data.status === "battle") {
+        bannerMsg = `🏆 決着！ ${opp.name} の勝利！`;
+      }
 
-      await roomRef.child(myRoleKey).update(myUpdates);
-      await roomRef.child(oppKey).update(oppUpdates);
+      if (isLocalSession()) {
+        me.hp = newHp;
+        me.items = myItems;
+        me.usedItems = used;
+        me.buffs = myBuffs;
+        opp.hp = newOppHp;
+        opp.buffs = oppBuffs;
+        if (addedRollsValue !== null) data.rollsLeft = addedRollsValue;
+        if (fxPayload) data.lastFx = fxPayload;
+        if (newOppHp <= 0 && data.status === "battle") {
+          data.status = "finished";
+          data.winner = myRoleKey;
+        } else if (newHp <= 0 && data.status === "battle") {
+          data.status = "finished";
+          data.winner = oppKey;
+        }
+        data.lastBanner = bannerMsg;
+        appendLocalLog(bannerMsg);
+        renderRoom(data);
+        return;
+      }
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const roomUpdates = {};
+      if (addedRollsValue !== null) roomUpdates.rollsLeft = addedRollsValue;
+      if (fxPayload) roomUpdates.lastFx = fxPayload;
+
+      await roomRef.child(myRoleKey).update({
+        hp: newHp,
+        items: myItems,
+        usedItems: used,
+        buffs: myBuffs
+      });
+      await roomRef.child(oppKey).update({
+        hp: newOppHp,
+        buffs: oppBuffs
+      });
 
       if (newOppHp <= 0 && data.status === "battle") {
         roomUpdates.status = "finished";
         roomUpdates.winner = myRoleKey;
-        bannerMsg = `🏆 決着！ ${me.name} の勝利！`;
       } else if (newHp <= 0 && data.status === "battle") {
         roomUpdates.status = "finished";
         roomUpdates.winner = oppKey;
-        bannerMsg = `🏆 決着！ ${opp.name} の勝利！`;
       }
 
       roomUpdates.lastBanner = bannerMsg;
@@ -2577,7 +3121,7 @@
     }
 
     // ==========================================
-    // 8. チンチロ進行（開始前同時構え選択・ロール・ダメージ計算）
+    // 9. チンチロ進行（開始前同時構え選択・ロール・ダメージ計算）
     // ==========================================
     async function selectStance(stance) {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -2587,8 +3131,19 @@
       if (me?.stance) return;
 
       myRollAttemptCount = 0;
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
 
+      if (isLocalSession()) {
+        me.stance = stance;
+        appendLocalLog(`${me.name} が構えを決定しました。`);
+        if (localMode === "tutorial" && tutorialGuideIndex === 0) {
+          tutorialGuideIndex = 1;
+        }
+        renderRoom(latestRoomData);
+        scheduleAiNextStepIfNeeded();
+        return;
+      }
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       await roomRef.child(myRoleKey).update({ stance });
       await pushLog(currentRoomCode, `${me.name} が構えを決定しました。`);
 
@@ -2701,7 +3256,6 @@
       await new Promise(r => setTimeout(r, 320));
       [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.remove("rolling"));
 
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const data = latestRoomData;
       const me = data[myRoleKey];
       const oppKey = myRoleKey === "p1" ? "p2" : "p1";
@@ -2712,6 +3266,36 @@
       const evalRes = evaluateDice(dice);
       const nextRollsLeft = data.rollsLeft - 1;
 
+      if (isLocalSession()) {
+        me.buffs = consumedBuffs;
+        data.dice = dice;
+        data.rollsLeft = nextRollsLeft;
+        data.lastBanner = note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`;
+        appendLocalLog(`${me.name} のロール(${myRollAttemptCount}回目): [${dice.join("-")}] → ${evalRes.name}`);
+
+        if (evalRes.isNoRole && nextRollsLeft > 0) {
+          renderRoom(data);
+          return;
+        }
+
+        myRollAttemptCount = 0;
+        me.roundResult = evalRes;
+
+        if (data.firstPlayer === "p1") {
+          data.turnPlayer = "p2";
+          data.phase = "roll";
+          data.rollsLeft = 3;
+          data.lastBanner = `先行 ${me.name} の出目確定（${evalRes.name}）！後行 ${opp.name} がサイコロを振ります`;
+          appendLocalLog(`先行 ${me.name} の役が確定！後行 ${opp.name} はサイコロを振ってください。`);
+          renderRoom(data);
+          scheduleAiNextStepIfNeeded();
+        } else {
+          resolveLocalRound(data);
+        }
+        return;
+      }
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       await roomRef.child(myRoleKey).update({ buffs: consumedBuffs });
       await roomRef.update({
         dice,
@@ -2870,7 +3454,46 @@
     }
 
     async function rematchReset() {
-      if (isSpectator() || !currentRoomCode || !latestRoomData) return;
+      if (isSpectator() || !latestRoomData) return;
+      clearAiTimer();
+      selectedPrepItems = [];
+      myRollAttemptCount = 0;
+      revealedOppSlotIds = [];
+      specialMenuOpen = false;
+      pendingStealSlotId = null;
+      lastShownFxId = null;
+      renderItemSelector();
+
+      if (localMode === "tutorial") {
+        startTutorialBattle();
+        return;
+      }
+
+      if (localMode === "ai") {
+        const diffLabel = aiDifficulty === "easy" ? "AI（弱）" : aiDifficulty === "hard" ? "AI（強）" : "AI（中）";
+        const aiPlayer = createPlayerState("ai_bot", diffLabel);
+        aiPlayer.items = buildAiItemsByDifficulty(aiDifficulty);
+        aiPlayer.ready = true;
+        latestRoomData = {
+          status: "prep",
+          round: 1,
+          firstPlayer: "p1",
+          turnPlayer: "p1",
+          phase: "stance",
+          rollsLeft: 3,
+          dice: [1, 1, 1],
+          winner: null,
+          lastBanner: "再戦準備フェーズに入りました。アイテムを3つ選んでください。",
+          lastFx: null,
+          p1: createPlayerState(currentUser?.uid || "local_user", getPlayerName()),
+          p2: aiPlayer,
+          logs: ["再戦準備フェーズに入りました。アイテムを3つ選んでください。"]
+        };
+        renderRoom(latestRoomData);
+        return;
+      }
+
+      if (!currentRoomCode) return;
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const p1 = latestRoomData.p1;
       const p2 = latestRoomData.p2;
@@ -2890,13 +3513,6 @@
         p2: createPlayerState(p2.uid, p2.name),
         logs: ["再戦準備フェーズに入りました。アイテムを3つ選んでください。"]
       });
-      selectedPrepItems = [];
-      myRollAttemptCount = 0;
-      revealedOppSlotIds = [];
-      specialMenuOpen = false;
-      pendingStealSlotId = null;
-      lastShownFxId = null;
-      renderItemSelector();
     }
 
     async function pushLog(code, text) {
@@ -2909,7 +3525,7 @@
     }
 
     // ==========================================
-    // 9. 画面描画（UI同期）
+    // 10. 画面描画（UI同期）
     // ==========================================
     function renderRoom(data) {
       document.getElementById("lobbySection").classList.add("hidden");
@@ -2958,6 +3574,10 @@
       document.getElementById("battleRoomCode").textContent = currentRoomCode;
       document.getElementById("roundNum").textContent = data.round || 1;
       document.getElementById("spectatorBadge").classList.toggle("hidden", !isSpectator());
+      document.getElementById("aiModeBadge").classList.toggle("hidden", !isLocalSession());
+      document.getElementById("yajiCard").classList.toggle("hidden", isLocalSession());
+
+      renderTutorialGuide();
 
       if (data.lastFx) {
         triggerCombatFx(data.lastFx);
