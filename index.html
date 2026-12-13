@@ -207,6 +207,143 @@
       100% { transform: translateX(calc(-100vw - 120%)); }
     }
 
+    /* ==========================================
+       攻撃・反撃エフェクト＆ダメージ表記オーバーレイ
+       ========================================== */
+    #combatFxOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      overflow: hidden;
+    }
+
+    .fx-flash {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+
+    .fx-flash.attack {
+      background: radial-gradient(circle, rgba(239,68,68,0.45) 0%, rgba(185,28,28,0.12) 60%, transparent 100%);
+      animation: fxFlashAnim 0.85s ease-out forwards;
+    }
+
+    .fx-flash.counter {
+      background: radial-gradient(circle, rgba(59,130,246,0.5) 0%, rgba(147,51,234,0.22) 60%, transparent 100%);
+      animation: fxFlashAnim 0.95s ease-out forwards;
+    }
+
+    @keyframes fxFlashAnim {
+      0% { opacity: 0; }
+      20% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .fx-slash {
+      position: absolute;
+      width: 140%;
+      height: 10px;
+      border-radius: 999px;
+      opacity: 0;
+    }
+
+    .fx-slash.attack {
+      background: linear-gradient(90deg, transparent, #fca5a5, #ef4444, #fff, transparent);
+      box-shadow: 0 0 24px #ef4444;
+      transform: rotate(-28deg) scaleX(0.2);
+      animation: slashAttack 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .fx-slash.counter {
+      background: linear-gradient(90deg, transparent, #93c5fd, #3b82f6, #fde047, transparent);
+      box-shadow: 0 0 28px #3b82f6;
+      transform: rotate(28deg) scaleX(0.2);
+      animation: slashCounter 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slashAttack {
+      0% { opacity: 0; transform: rotate(-28deg) scaleX(0.1); }
+      30% { opacity: 1; transform: rotate(-28deg) scaleX(1.05); }
+      100% { opacity: 0; transform: rotate(-28deg) scaleX(1.2); }
+    }
+
+    @keyframes slashCounter {
+      0% { opacity: 0; transform: rotate(28deg) scaleX(0.1); }
+      30% { opacity: 1; transform: rotate(28deg) scaleX(1.05); }
+      100% { opacity: 0; transform: rotate(28deg) scaleX(1.2); }
+    }
+
+    .fx-popup {
+      position: relative;
+      text-align: center;
+      padding: 16px 26px;
+      border-radius: 18px;
+      animation: dmgPop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .fx-popup.attack {
+      background: rgba(15, 23, 42, 0.92);
+      border: 3px solid #ef4444;
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.65);
+    }
+
+    .fx-popup.counter {
+      background: rgba(15, 23, 42, 0.92);
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 38px rgba(56, 189, 248, 0.75);
+    }
+
+    .fx-label {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+
+    .fx-popup.attack .fx-label { color: #fca5a5; }
+    .fx-popup.counter .fx-label { color: #7dd3fc; }
+
+    .fx-target {
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+
+    .fx-dmg-num {
+      font-size: 2.9rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-top: 2px;
+      text-shadow: 0 3px 12px rgba(0,0,0,0.8);
+    }
+
+    .fx-popup.attack .fx-dmg-num { color: #ef4444; }
+    .fx-popup.counter .fx-dmg-num { color: #38bdf8; }
+
+    @keyframes dmgPop {
+      0% { opacity: 0; transform: scale(0.45) translateY(16px); }
+      18% { opacity: 1; transform: scale(1.12) translateY(0); }
+      32% { transform: scale(1) translateY(0); }
+      80% { opacity: 1; transform: scale(1) translateY(-6px); }
+      100% { opacity: 0; transform: scale(0.95) translateY(-22px); }
+    }
+
+    .screen-shake {
+      animation: screenShake 0.42s ease-in-out;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 4px); }
+      40% { transform: translate(7px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+
     /* ステータスバー */
     .status-grid {
       display: grid;
@@ -504,7 +641,10 @@
   <!-- 野次が画面を横切るアニメーション用レイヤー -->
   <div id="yajiStage" aria-hidden="true"></div>
 
-  <div class="container">
+  <!-- 攻撃・反撃・ダメージ表記エフェクトレイヤー -->
+  <div id="combatFxOverlay" aria-hidden="true"></div>
+
+  <div class="container" id="mainContainer">
     <header>
       <h1>🎲 チンチロバトル PvP</h1>
       <div class="header-btns">
@@ -590,7 +730,7 @@
       <div id="prepPlayerControls">
         <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-          ※「HP8回復」は最大2回まで選択可能。「虫眼鏡」「しっぽ切りハサミ」はバトル中の「特別」ボタンから何度でも使えます。
+          ※「HP8回復」は最大2回まで選択可能。「虫眼鏡」「しっぽ切りハサミ」はバトル中の「特別」ボタンから1ターンに各1回ずつ使えます。
         </p>
         <div id="itemSelectList" class="item-grid"></div>
 
@@ -658,12 +798,15 @@
       <!-- 操作コントロール（プレイヤー用） -->
       <div id="actionCard" class="card">
         <div id="stanceControls" class="hidden">
-          <div style="font-size:0.88rem; font-weight:700; margin-bottom:8px; text-align:center;">
+          <div id="stancePromptText" style="font-size:0.88rem; font-weight:700; margin-bottom:8px; text-align:center;">
             ターン開始前に構えを選択してください
           </div>
-          <div class="row">
+          <div id="stanceButtonsRow" class="row">
             <button class="btn-danger" onclick="selectStance('attack')">⚔️ 攻め</button>
             <button class="btn-info" onclick="selectStance('defend')">🛡️ 守り</button>
+          </div>
+          <div id="stanceWaitingText" class="hidden" style="text-align:center; font-size:0.85rem; color:#93c5fd;">
+            ✅ 構え決定済み！相手の選択を待っています...
           </div>
         </div>
 
@@ -690,22 +833,22 @@
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 特別ボタン（虫眼鏡 / しっぽ切りハサミ の2択・何度でも使用可） -->
+          <!-- 特別ボタン（虫眼鏡 / しっぽ切りハサミ の2択・1ターンにそれぞれ1回まで・被ダメ均一2倍） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
-              ⭐ 特別アイテム（何度でも使用可）
+              ⭐ 特別アイテム（1ターン各1回まで）
             </button>
 
             <div id="specialChoiceMenu" class="special-menu hidden">
               <div class="special-menu-note">
-                ※どちらも何度でも使用可能。虫眼鏡は攻撃2倍になる代わりに被ダメ2倍！
+                ⚠️ 1ターンにそれぞれ1回まで使用可。使用するとこのラウンドの被ダメージが均一で2倍になります！
               </div>
               <div class="row">
                 <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
                   🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手把握＆攻2倍/被2倍</span>
                 </button>
                 <button id="specialScissorsBtn" class="btn-sm btn-danger" onclick="useSpecialChoice('tail_scissors')">
-                  ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-5→ランダム獲得</span>
+                  ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-5→ランダム獲得/被2倍</span>
                 </button>
               </div>
             </div>
@@ -745,13 +888,14 @@
       <ul style="padding-left:18px; font-size:0.86rem;">
         <li><strong>HP20</strong>からスタート。先に相手を0にした方が勝利。</li>
         <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者が先行）。</li>
-        <li><strong>ターン開始前に「攻め / 守り」を決定</strong>し、そのあとに最大3回サイコロを振ります。</li>
+        <li><strong>ラウンド開始前に両者同時に「攻め / 守り」を決定</strong>し、そのあと先行→後行の順で最大3回サイコロを振ります。</li>
         <li><strong>役の強さ &amp; 基本ダメージ：</strong><br>
           ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
-        <li><strong>先行勝利時：</strong> 役の基本ダメージ ×（先行「攻め」なら2倍）× 攻撃力倍率。役の効果や被ダメ（守り半減・ヒフミ2倍・各種倍率/無効）は先行後攻関係なく反映。</li>
+        <li><strong>先行勝利時（攻撃）：</strong> 役の基本ダメージ ×（先行「攻め」なら2倍）× 攻撃力倍率。攻撃力2倍（2T）は自分が先行の時のみ残りカウントが1減ります。</li>
         <li><strong>後攻勝利時（反撃）：</strong> 後攻「攻め」なら役のダメージ分反撃、「守り」なら役の半分（切り捨て）を反撃。</li>
-        <li><strong>特別アイテム（何度でも使用可）：</strong><br>
-          ・<strong>虫眼鏡</strong>：相手のアイテムを確認＆攻撃力2倍になる代わりに、受けるダメージが2倍。<br>
+        <li><strong>特別アイテム（1ターンにそれぞれ1回まで）：</strong><br>
+          使用するとこのラウンドの被ダメージが均一で2倍になります。<br>
+          ・<strong>虫眼鏡</strong>：相手のアイテムを確認＆攻撃力2倍（先行時）。<br>
           ・<strong>しっぽ切りハサミ</strong>：HP5消費でランダムアイテムを1つ獲得。</li>
       </ul>
       <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
@@ -906,10 +1050,10 @@
       },
       double_atk: {
         id: "double_atk",
-        name: "⑥ 攻撃力2倍（3T）",
-        short: "攻撃2倍(3T)",
+        name: "⑥ 攻撃力2倍（2T・先行消費）",
+        short: "攻撃2倍(2T)",
         maxSelect: 3,
-        desc: "3ラウンドの間、自分が与えるダメージが2倍になる"
+        desc: "自分が先行の2ラウンドの間、与えるダメージが2倍になる"
       },
       even_dice: {
         id: "even_dice",
@@ -967,13 +1111,13 @@
         id: "magnifier",
         name: "虫眼鏡",
         short: "虫眼鏡",
-        desc: "相手アイテム確認＆攻撃力2倍（1回）/ 被ダメ2倍"
+        desc: "相手アイテム確認＆攻撃力2倍（1回）/ 被ダメ均一2倍"
       },
       tail_scissors: {
         id: "tail_scissors",
         name: "しっぽ切りハサミ",
         short: "しっぽ切りハサミ",
-        desc: "自分のHPを5消費し、ランダムでアイテムを1つ獲得する"
+        desc: "HP5消費でランダムアイテム1つ獲得 / 被ダメ均一2倍"
       }
     };
 
@@ -992,6 +1136,7 @@
     let myRollAttemptCount = 0;
     let lastScoutText = "";
     let specialMenuOpen = false;
+    let lastShownFxId = null;
 
     let localCheat = {
       enabled: false,
@@ -1031,7 +1176,9 @@
       return Object.assign({
         doubleAtkTurns: 0,
         magnifierAtkBoost: 0,
-        magnifierTakenMult: 1,
+        specialTakenDouble: false,
+        usedMagnifierThisRound: false,
+        usedScissorsThisRound: false,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
@@ -1041,7 +1188,44 @@
     }
 
     // ==========================================
-    // 3. 管理者専用機能（localStorage保存・相手非共有）
+    // 3. 攻撃・反撃・ダメージ表記エフェクト演出
+    // ==========================================
+    function triggerCombatFx(fx) {
+      if (!fx || !fx.id || fx.id === lastShownFxId) return;
+      lastShownFxId = fx.id;
+      if (fx.createdAt && fx.createdAt < roomEnteredAt - 3000) return;
+
+      const overlay = document.getElementById("combatFxOverlay");
+      const container = document.getElementById("mainContainer");
+      if (!overlay) return;
+
+      const isCounter = fx.type === "counter";
+      const cls = isCounter ? "counter" : "attack";
+      const title = isCounter ? "⚡ 反撃！！" : "⚔️ 攻撃！！";
+
+      overlay.innerHTML = `
+        <div class="fx-flash ${cls}"></div>
+        <div class="fx-slash ${cls}"></div>
+        <div class="fx-popup ${cls}">
+          <div class="fx-label">${title}</div>
+          <div class="fx-target">${escapeHtml(fx.attackerName || "")} → ${escapeHtml(fx.defenderName || "")}</div>
+          <div class="fx-dmg-num">-${Number(fx.damage) || 0} HP</div>
+        </div>
+      `;
+
+      if (container) {
+        container.classList.remove("screen-shake");
+        void container.offsetWidth;
+        container.classList.add("screen-shake");
+      }
+
+      setTimeout(() => {
+        if (overlay) overlay.innerHTML = "";
+      }, 1550);
+    }
+
+    // ==========================================
+    // 4. 管理者専用機能（localStorage保存・相手非共有）
     // ==========================================
     function loadLocalCheat() {
       try {
@@ -1165,14 +1349,24 @@
     async function adminDealDamage(target) {
       if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
+      const atkKey = targetKey === "p1" ? "p2" : "p1";
       const targetPlayer = latestRoomData[targetKey];
+      const atkPlayer = latestRoomData[atkKey];
       if (!targetPlayer) return;
 
       const dmg = Math.max(1, Math.min(20, Number(document.getElementById("adminDmgInput").value) || 1));
       const nextHp = Math.max(0, targetPlayer.hp - dmg);
       const updates = {
         [`${targetKey}/hp`]: nextHp,
-        lastBanner: `${targetPlayer.name} に ${dmg} ダメージ！`
+        lastBanner: `${targetPlayer.name} に ${dmg} ダメージ！`,
+        lastFx: {
+          id: `admin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          type: "attack",
+          attackerName: atkPlayer?.name || "システム",
+          defenderName: targetPlayer.name,
+          damage: dmg,
+          createdAt: Date.now()
+        }
       };
 
       if (nextHp === 0 && latestRoomData.status === "battle") {
@@ -1187,12 +1381,18 @@
 
     async function adminResetMyItems() {
       if (!isAdmin || isSpectator() || !currentRoomCode || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
-      await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({ usedItems: {} });
-      alert("自分の手持ちアイテムをすべて使用可能に戻しました。");
+      const myBuffs = normalizeBuffs(latestRoomData[myRoleKey]?.buffs);
+      myBuffs.usedMagnifierThisRound = false;
+      myBuffs.usedScissorsThisRound = false;
+      await db.ref(`chinchiro/${currentRoomCode}/${myRoleKey}`).update({
+        usedItems: {},
+        buffs: myBuffs
+      });
+      alert("自分の手持ちアイテム・特別アイテムをすべて使用可能に戻しました。");
     }
 
     // ==========================================
-    // 4. マッチングモード切替・カスタム・ランダムマッチ
+    // 5. マッチングモード切替・カスタム・ランダムマッチ
     // ==========================================
     function switchLobbyMode(mode) {
       const isCustom = mode === "custom";
@@ -1253,6 +1453,7 @@
             rollsLeft: 3,
             dice: [1, 1, 1],
             lastBanner: "",
+            lastFx: null,
             winner: null,
             p1: createPlayerState(matchedCandidate.uid, matchedCandidate.name || "プレイヤー1"),
             p2: createPlayerState(currentUser.uid, name),
@@ -1339,6 +1540,7 @@
           rollsLeft: 3,
           dice: [1, 1, 1],
           lastBanner: "",
+          lastFx: null,
           winner: null,
           p1: createPlayerState(currentUser.uid, name),
           p2: null,
@@ -1421,6 +1623,7 @@
       myRollAttemptCount = 0;
       lastScoutText = "";
       specialMenuOpen = false;
+      lastShownFxId = null;
       roomEnteredAt = Date.now();
       renderItemSelector();
 
@@ -1439,7 +1642,7 @@
     }
 
     // ==========================================
-    // 5. 観戦者の野次（画面を横切るアニメーション）
+    // 6. 観戦者の野次（画面を横切るアニメーション）
     // ==========================================
     function listenYaji(code) {
       if (yajiListener) db.ref(`chinchiro/${code}/yaji`).off("child_added", yajiListener);
@@ -1529,6 +1732,7 @@
       document.getElementById("randomIdleBox").classList.remove("hidden");
       document.getElementById("randomSearchingBox").classList.add("hidden");
       document.getElementById("yajiStage").innerHTML = "";
+      document.getElementById("combatFxOverlay").innerHTML = "";
       document.getElementById("lobbySection").classList.remove("hidden");
       document.getElementById("prepSection").classList.add("hidden");
       document.getElementById("battleSection").classList.add("hidden");
@@ -1615,14 +1819,14 @@
           turnPlayer: "p1",
           phase: "stance",
           rollsLeft: 3,
-          lastBanner: "⚔️ バトル開始！ターン開始前に構えを選んでください",
+          lastBanner: "⚔️ バトル開始！両者とも構え（攻め／守り）を選択してください",
           logs: [...(data.logs || []), "=== バトル開始！ ==="]
         });
       }
     }
 
     // ==========================================
-    // 6. 特別ボタン（虫眼鏡 / しっぽ切りハサミ・何度でも使用可）＆ 通常アイテム
+    // 7. 特別ボタン（1ターン各1回まで・被ダメ均一2倍）＆ 通常アイテム
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -1640,9 +1844,19 @@
       const opp = data[oppKey];
       if (!opp) return;
 
+      const myBuffs = normalizeBuffs(me.buffs);
+
+      if (choiceId === "magnifier" && myBuffs.usedMagnifierThisRound) {
+        alert("虫眼鏡はこのラウンドですでに使用済みです（1ターン1回まで）。");
+        return;
+      }
+      if (choiceId === "tail_scissors" && myBuffs.usedScissorsThisRound) {
+        alert("しっぽ切りハサミはこのラウンドですでに使用済みです（1ターン1回まで）。");
+        return;
+      }
+
       let newHp = me.hp;
       let updatedMyItems = [...(me.items || [])];
-      const myBuffs = normalizeBuffs(me.buffs);
       let bannerMsg = `${me.name} が特別アイテム【${SPECIAL_ITEMS[choiceId].name}】を使用！`;
 
       if (choiceId === "magnifier") {
@@ -1659,7 +1873,8 @@
         }
         renderScoutBox();
         myBuffs.magnifierAtkBoost += 1;
-        myBuffs.magnifierTakenMult *= 2;
+        myBuffs.usedMagnifierThisRound = true;
+        myBuffs.specialTakenDouble = true;
         bannerMsg += "（相手アイテム把握＆攻撃力2倍／被ダメージ2倍！）";
       } else if (choiceId === "tail_scissors") {
         if (newHp <= 5) {
@@ -1674,7 +1889,9 @@
           itemId: randomId
         };
         updatedMyItems.push(gainedSlot);
-        bannerMsg += `（HP-5＆【${ITEMS[randomId].short}】獲得！）`;
+        myBuffs.usedScissorsThisRound = true;
+        myBuffs.specialTakenDouble = true;
+        bannerMsg += `（HP-5＆【${ITEMS[randomId].short}】獲得／被ダメージ2倍！）`;
       }
 
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
@@ -1748,6 +1965,16 @@
           newOppHp = Math.max(0, newOppHp - 4);
           newHp = Math.min(MAX_HP, newHp + absorbed);
           bannerMsg += `（${opp.name} からHP${absorbed}吸収！ 自分HP:${newHp} / 相手HP:${newOppHp}）`;
+          if (absorbed > 0) {
+            roomUpdates.lastFx = {
+              id: `drain_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              type: "attack",
+              attackerName: me.name,
+              defenderName: opp.name,
+              damage: absorbed,
+              createdAt: Date.now()
+            };
+          }
           break;
         }
 
@@ -1757,8 +1984,8 @@
           break;
 
         case "double_atk":
-          myBuffs.doubleAtkTurns = 3;
-          bannerMsg += "（3ターンの間、攻撃力2倍！）";
+          myBuffs.doubleAtkTurns = 2;
+          bannerMsg += "（自分が先行の2ターンの間、攻撃力2倍！）";
           break;
 
         case "even_dice":
@@ -1789,19 +2016,18 @@
 
         case "swap_order": {
           const firstPlayerObj = data[data.firstPlayer];
-          const isBeforeFirstRoll = (data.phase === "stance" && data.turnPlayer === data.firstPlayer && !firstPlayerObj?.roundResult);
+          const isBeforeFirstRoll = (data.phase === "stance" || (data.phase === "roll" && data.turnPlayer === data.firstPlayer && !firstPlayerObj?.roundResult && data.rollsLeft === 3));
           if (!isBeforeFirstRoll) {
-            alert("先行がサイコロを振る前（ラウンド開始時の構え選択中）にのみ使用できます。");
+            alert("先行がサイコロを振る前にのみ使用できます。");
             return;
           }
           const newFirst = data.firstPlayer === "p1" ? "p2" : "p1";
           const newFirstName = data[newFirst]?.name || "相手";
           roomUpdates.firstPlayer = newFirst;
-          roomUpdates.turnPlayer = newFirst;
-          roomUpdates.phase = "stance";
-          roomUpdates.rollsLeft = 3;
-          roomUpdates["p1/stance"] = null;
-          roomUpdates["p2/stance"] = null;
+          if (data.phase === "roll") {
+            roomUpdates.turnPlayer = newFirst;
+            roomUpdates.rollsLeft = 3;
+          }
           bannerMsg += `（先行・後行が逆転！このラウンドは ${newFirstName} が先行！）`;
           break;
         }
@@ -1872,23 +2098,34 @@
     }
 
     // ==========================================
-    // 7. チンチロ進行・出目生成・役判定・ダメージ計算
+    // 8. チンチロ進行（開始前同時構え選択・ロール・ダメージ計算）
     // ==========================================
     async function selectStance(stance) {
-      if (isSpectator() || !latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
+      if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       if (latestRoomData.phase !== "stance") return;
+
+      const me = latestRoomData[myRoleKey];
+      if (me?.stance) return;
 
       myRollAttemptCount = 0;
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
-      const me = latestRoomData[myRoleKey];
       const stanceLabel = stance === "attack" ? "⚔️ 攻め" : "🛡️ 守り";
 
       await roomRef.child(myRoleKey).update({ stance });
-      await roomRef.update({
-        phase: "roll",
-        rollsLeft: 3
-      });
-      await pushLog(currentRoomCode, `${me.name} はターン開始前に【${stanceLabel}】を選択！`);
+      await pushLog(currentRoomCode, `${me.name} が構えを決定しました。`);
+
+      const snap = await roomRef.once("value");
+      const fresh = snap.val();
+      if (fresh && fresh.p1?.stance && fresh.p2?.stance && fresh.phase === "stance") {
+        const firstKey = fresh.firstPlayer || "p1";
+        const firstName = fresh[firstKey]?.name || "先行";
+        await roomRef.update({
+          phase: "roll",
+          turnPlayer: firstKey,
+          rollsLeft: 3,
+          lastBanner: `🎲 両者の構え決定！先行 ${firstName} からサイコロを振ってください`
+        });
+      }
     }
 
     function generateDiceForPlayer(buffs, rollAttemptNumber) {
@@ -2017,10 +2254,11 @@
       if (isFirstPlayer) {
         await roomRef.update({
           turnPlayer: oppKey,
-          phase: "stance",
-          rollsLeft: 3
+          phase: "roll",
+          rollsLeft: 3,
+          lastBanner: `先行 ${me.name} の出目確定（${evalRes.name}）！後行 ${opp.name} がサイコロを振ります`
         });
-        await pushLog(currentRoomCode, `先行 ${me.name} の役が確定！後行 ${opp.name} は構えを選んでください。`);
+        await pushLog(currentRoomCode, `先行 ${me.name} の役が確定！後行 ${opp.name} はサイコロを振ってください。`);
       } else {
         const freshSnap = await roomRef.once("value");
         await resolveRound(freshSnap.val());
@@ -2067,7 +2305,7 @@
       const atkBuffs = normalizeBuffs(atkP.buffs);
       const defBuffs = normalizeBuffs(defP.buffs);
 
-      // 先行勝利時と後攻勝利時（反撃）のダメージ計算
+      // 先行勝利時（攻撃）と後攻勝利時（反撃）のダメージ計算
       let dmg = 0;
       if (firstWins) {
         dmg = atkRes.baseDmg;
@@ -2091,9 +2329,8 @@
       // 役の効果や被ダメなどは先行後攻関係なく反映
       if (defRes.isHifumi) dmg *= 2;
       if (dmg > 0 && defBuffs.pinRisk3xNext) dmg *= 3;
-      if (dmg > 0 && (defBuffs.magnifierTakenMult || 1) > 1) {
-        dmg *= defBuffs.magnifierTakenMult;
-      }
+      // 特別アイテムのデバフは均一2倍
+      if (dmg > 0 && defBuffs.specialTakenDouble) dmg *= 2;
 
       let finalDamage = dmg;
       let extraLog = "";
@@ -2105,25 +2342,42 @@
 
       // ラウンド終了後のバフ更新
       atkBuffs.magnifierAtkBoost = 0;
-      atkBuffs.magnifierTakenMult = 1;
+      atkBuffs.specialTakenDouble = false;
+      atkBuffs.usedMagnifierThisRound = false;
+      atkBuffs.usedScissorsThisRound = false;
+
       defBuffs.magnifierAtkBoost = 0;
-      defBuffs.magnifierTakenMult = 1;
+      defBuffs.specialTakenDouble = false;
+      defBuffs.usedMagnifierThisRound = false;
+      defBuffs.usedScissorsThisRound = false;
       defBuffs.pinRisk3xNext = false;
 
-      const p1Buffs = firstKey === attackerKey ? atkBuffs : defBuffs;
-      const p2Buffs = secondKey === attackerKey ? atkBuffs : defBuffs;
-      if (p1Buffs.doubleAtkTurns > 0) p1Buffs.doubleAtkTurns -= 1;
-      if (p2Buffs.doubleAtkTurns > 0) p2Buffs.doubleAtkTurns -= 1;
+      // 攻撃2倍（2T）バフは自分が先行の時のみカウントが減る
+      const firstPlayerBuffs = firstKey === attackerKey ? atkBuffs : defBuffs;
+      if (firstPlayerBuffs.doubleAtkTurns > 0) {
+        firstPlayerBuffs.doubleAtkTurns -= 1;
+      }
 
       const nextDefHp = Math.max(0, defP.hp - finalDamage);
-      const resultMsg = `${atkP.name} の勝利！ ${defP.name} に ${finalDamage} ダメージ！${extraLog}`;
+      const actionTypeLabel = firstWins ? "攻撃" : "反撃";
+      const resultMsg = `${atkP.name} の${actionTypeLabel}！ ${defP.name} に ${finalDamage} ダメージ！${extraLog}`;
       await pushLog(currentRoomCode, `【ラウンド${data.round}結果】${resultMsg}`);
+
+      const fxPayload = {
+        id: `round_${data.round}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type: firstWins ? "attack" : "counter",
+        attackerName: atkP.name,
+        defenderName: defP.name,
+        damage: finalDamage,
+        createdAt: Date.now()
+      };
 
       if (nextDefHp <= 0) {
         await roomRef.update({
           status: "finished",
           winner: attackerKey,
           lastBanner: `🏆 決着！ ${atkP.name} の勝利！`,
+          lastFx: fxPayload,
           [`${attackerKey}/buffs`]: atkBuffs,
           [`${defenderKey}/buffs`]: defBuffs,
           [`${defenderKey}/hp`]: 0
@@ -2139,6 +2393,7 @@
         phase: "stance",
         rollsLeft: 3,
         lastBanner: resultMsg,
+        lastFx: fxPayload,
         [`${attackerKey}/buffs`]: atkBuffs,
         [`${attackerKey}/stance`]: null,
         [`${attackerKey}/roundResult`]: null,
@@ -2165,6 +2420,7 @@
         dice: [1, 1, 1],
         winner: null,
         lastBanner: "",
+        lastFx: null,
         p1: createPlayerState(p1.uid, p1.name),
         p2: createPlayerState(p2.uid, p2.name),
         logs: ["再戦準備フェーズに入りました。アイテムを3つ選んでください。"]
@@ -2173,6 +2429,7 @@
       myRollAttemptCount = 0;
       lastScoutText = "";
       specialMenuOpen = false;
+      lastShownFxId = null;
       renderItemSelector();
     }
 
@@ -2186,7 +2443,7 @@
     }
 
     // ==========================================
-    // 8. 画面描画（UI同期）
+    // 9. 画面描画（UI同期）
     // ==========================================
     function renderRoom(data) {
       document.getElementById("lobbySection").classList.add("hidden");
@@ -2236,6 +2493,10 @@
       document.getElementById("roundNum").textContent = data.round || 1;
       document.getElementById("spectatorBadge").classList.toggle("hidden", !isSpectator());
 
+      if (data.lastFx) {
+        triggerCombatFx(data.lastFx);
+      }
+
       const banner = document.getElementById("effectBanner");
       if (data.lastBanner) {
         banner.textContent = data.lastBanner;
@@ -2249,8 +2510,24 @@
       const leftP = data[leftKey];
       const rightP = data[rightKey];
 
-      renderPlayerCard("left", leftP, leftKey === data.firstPlayer, data.turnPlayer === leftKey && data.status === "battle");
-      renderPlayerCard("right", rightP, rightKey === data.firstPlayer, data.turnPlayer === rightKey && data.status === "battle");
+      const hideStanceDuringSelection = (data.phase === "stance" && data.status === "battle");
+      const showLeftStance = !hideStanceDuringSelection || (!isSpectator() && leftKey === myRoleKey);
+      const showRightStance = !hideStanceDuringSelection || (!isSpectator() && rightKey === myRoleKey);
+
+      renderPlayerCard(
+        "left",
+        leftP,
+        leftKey === data.firstPlayer,
+        data.status === "battle" && (data.phase === "stance" ? !leftP?.stance : data.turnPlayer === leftKey),
+        showLeftStance
+      );
+      renderPlayerCard(
+        "right",
+        rightP,
+        rightKey === data.firstPlayer,
+        data.status === "battle" && (data.phase === "stance" ? !rightP?.stance : data.turnPlayer === rightKey),
+        showRightStance
+      );
 
       const dice = data.dice || [1, 1, 1];
       dice.forEach((v, i) => {
@@ -2262,9 +2539,11 @@
       const evalRes = evaluateDice(dice);
       document.getElementById("roleDisplay").textContent = evalRes.name;
       document.getElementById("rollCountInfo").textContent =
-        data.phase === "roll" ? `残り振り直し回数: ${data.rollsLeft} 回` : "ターン開始前の構え選択";
+        data.phase === "roll" ? `残り振り直し回数: ${data.rollsLeft} 回` : "ラウンド開始前の同時構え選択";
 
       const stanceCtrl = document.getElementById("stanceControls");
+      const stanceButtonsRow = document.getElementById("stanceButtonsRow");
+      const stanceWaitingText = document.getElementById("stanceWaitingText");
       const rollCtrl = document.getElementById("rollControls");
       const overCtrl = document.getElementById("gameOverControls");
       const specBox = document.getElementById("spectatorStatusBox");
@@ -2284,26 +2563,42 @@
         document.getElementById("winnerText").textContent = `🏆 ${winName} の勝利！`;
         overCtrl.classList.remove("hidden");
         document.getElementById("rematchBtn").classList.toggle("hidden", isSpectator());
+      } else if (data.phase === "stance") {
+        document.getElementById("turnPrompt").textContent = "⚔️🛡️ ラウンド開始前の構え選択";
+        const p1Done = !!data.p1?.stance;
+        const p2Done = !!data.p2?.stance;
+        document.getElementById("subPrompt").textContent =
+          `${data.p1?.name || "P1"}: ${p1Done ? "決定済" : "選択中"} / ${data.p2?.name || "P2"}: ${p2Done ? "決定済" : "選択中"}`;
+
+        if (!isSpectator()) {
+          stanceCtrl.classList.remove("hidden");
+          const myStance = data[myRoleKey]?.stance;
+          if (!myStance) {
+            stanceButtonsRow.classList.remove("hidden");
+            stanceWaitingText.classList.add("hidden");
+          } else {
+            stanceButtonsRow.classList.add("hidden");
+            stanceWaitingText.classList.remove("hidden");
+          }
+        } else {
+          specBox.classList.remove("hidden");
+        }
       } else {
         const isMyTurn = !isSpectator() && (data.turnPlayer === myRoleKey);
+        const orderLabel = data.firstPlayer === data.turnPlayer ? "先行" : "後行";
         document.getElementById("turnPrompt").textContent =
-          isMyTurn ? "🔥 あなたのターンです！" : `⏳ ${turnPlayerObj?.name || "-"} のターンです`;
+          isMyTurn ? `🔥 あなたのロールです（${orderLabel}）！` : `⏳ ${turnPlayerObj?.name || "-"} のロール中（${orderLabel}）`;
 
-        if (data.phase === "stance") {
-          const firstResText = (data.firstPlayer !== data.turnPlayer && data[data.firstPlayer]?.roundResult)
-            ? `先行の出目: ${data[data.firstPlayer].roundResult.name}`
-            : "ターン開始前：構え（攻め／守り）を選択中";
-          document.getElementById("subPrompt").textContent = firstResText;
-          if (isMyTurn) stanceCtrl.classList.remove("hidden");
-        } else if (data.phase === "roll") {
-          document.getElementById("subPrompt").textContent =
-            `構え: ${turnPlayerObj?.stance === "attack" ? "⚔️攻め" : "🛡️守り"}`;
-          if (isMyTurn) {
-            rollCtrl.classList.remove("hidden");
-            document.getElementById("rollBtn").disabled = false;
-          }
+        const firstResText = (data.firstPlayer !== data.turnPlayer && data[data.firstPlayer]?.roundResult)
+          ? `先行の出目: ${data[data.firstPlayer].roundResult.name} / `
+          : "";
+        document.getElementById("subPrompt").textContent =
+          `${firstResText}構え: ${turnPlayerObj?.stance === "attack" ? "⚔️攻め" : "🛡️守り"}`;
+
+        if (isMyTurn) {
+          rollCtrl.classList.remove("hidden");
+          document.getElementById("rollBtn").disabled = false;
         }
-
         if (isSpectator()) {
           specBox.classList.remove("hidden");
         }
@@ -2314,6 +2609,7 @@
       } else {
         myItemsPanel.classList.remove("hidden");
         const me = data[myRoleKey];
+        const myBuffs = normalizeBuffs(me?.buffs);
         const itemBtns = document.getElementById("battleItemBtns");
         itemBtns.innerHTML = "";
         const myItems = me?.items || [];
@@ -2333,8 +2629,8 @@
 
         document.getElementById("specialToggleBtn").disabled = (data.status !== "battle");
         document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen || data.status !== "battle");
-        document.getElementById("specialMagnifierBtn").disabled = (data.status !== "battle");
-        document.getElementById("specialScissorsBtn").disabled = (data.status !== "battle");
+        document.getElementById("specialMagnifierBtn").disabled = myBuffs.usedMagnifierThisRound || data.status !== "battle";
+        document.getElementById("specialScissorsBtn").disabled = myBuffs.usedScissorsThisRound || data.status !== "battle";
         renderScoutBox();
       }
 
@@ -2343,7 +2639,7 @@
       logBox.innerHTML = logs.slice().reverse().map(l => `<div class="log-entry">${escapeHtml(l)}</div>`).join("");
     }
 
-    function renderPlayerCard(prefix, p, isFirst, isActive) {
+    function renderPlayerCard(prefix, p, isFirst, isActive, showStance) {
       if (!p) return;
       document.getElementById(`${prefix}Box`).className = "player-box" + (isActive ? " active-turn" : "");
       document.getElementById(`${prefix}BattleName`).textContent = p.name;
@@ -2361,10 +2657,16 @@
 
       const buffsWrap = document.getElementById(`${prefix}Buffs`);
       const tags = [];
-      if (p.stance) tags.push({ cls: "", text: p.stance === "attack" ? "⚔️攻め" : "🛡️守り" });
-      if (p.buffs?.doubleAtkTurns > 0) tags.push({ cls: "", text: `🔥攻撃2倍(残${p.buffs.doubleAtkTurns}R)` });
+      if (p.stance) {
+        if (showStance) {
+          tags.push({ cls: "", text: p.stance === "attack" ? "⚔️攻め" : "🛡️守り" });
+        } else {
+          tags.push({ cls: "", text: "❓構え決定済" });
+        }
+      }
+      if (p.buffs?.doubleAtkTurns > 0) tags.push({ cls: "", text: `🔥攻撃2倍(先行残${p.buffs.doubleAtkTurns}R)` });
       if (p.buffs?.magnifierAtkBoost > 0) tags.push({ cls: "", text: `🔍虫眼鏡攻${Math.pow(2, p.buffs.magnifierAtkBoost)}倍` });
-      if ((p.buffs?.magnifierTakenMult || 1) > 1) tags.push({ cls: "debuff", text: `⚠️虫眼鏡被ダメ${p.buffs.magnifierTakenMult}倍` });
+      if (p.buffs?.specialTakenDouble) tags.push({ cls: "debuff", text: "⚠️特別被ダメ2倍" });
       if (p.buffs?.nullifyDmg) tags.push({ cls: "", text: "🛡️ダメ無効" });
       if (p.buffs?.probShigoroLeft > 0) tags.push({ cls: "", text: `🎲確率ジゴロ(残${p.buffs.probShigoroLeft})` });
       if (p.buffs?.forceHifumiNext) tags.push({ cls: "debuff", text: "💀強制ヒフミ付与中" });
