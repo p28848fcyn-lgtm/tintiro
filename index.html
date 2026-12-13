@@ -58,7 +58,7 @@
     }
 
     header h1 {
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       margin: 0;
       display: flex;
       align-items: center;
@@ -83,7 +83,7 @@
       cursor: pointer;
       color: #fff;
       background: var(--panel-light);
-      transition: transform 0.08s, opacity 0.15s, filter 0.15s;
+      transition: transform 0.08s, opacity 0.15s, filter 0.15s, box-shadow 0.2s;
       touch-action: manipulation;
     }
 
@@ -98,6 +98,16 @@
     button:disabled {
       opacity: 0.4;
       cursor: not-allowed;
+    }
+
+    .tut-highlight {
+      box-shadow: 0 0 0 3px #fde047, 0 0 18px rgba(253, 224, 71, 0.7) !important;
+      animation: tutPulse 1.2s infinite alternate;
+    }
+
+    @keyframes tutPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.025); }
     }
 
     .btn-primary { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0f172a; }
@@ -765,7 +775,7 @@
     .tut-guide-body {
       font-size: 0.83rem;
       color: #f1f5f9;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
 
     /* ルール解説カード */
@@ -846,7 +856,8 @@
     <header>
       <h1>🎲 チンチロバトル PvP &amp; AI</h1>
       <div class="header-btns">
-        <button class="btn-sm btn-success" onclick="startTutorialBattle()">🎓 AIチュートリアル</button>
+        <button class="btn-sm" id="soundToggleBtn" onclick="toggleSoundMute()" title="効果音ON/OFF">🔊 音ON</button>
+        <button class="btn-sm btn-success" onclick="startTutorialBattle()">🎓 チュートリアル</button>
         <button class="btn-sm btn-primary" onclick="toggleModal('rulesModal', true)">📖 ルール</button>
         <button class="btn-sm hidden" id="adminOpenBtn" style="background:var(--danger);" onclick="toggleModal('adminModal', true)">管理</button>
         <button class="btn-sm" id="adminLoginOpenBtn" onclick="toggleModal('adminModal', true)">認証</button>
@@ -858,8 +869,8 @@
       Firebase接続中...
     </div>
 
-    <!-- 初心者向けAI実践チュートリアル誘導カード -->
-    <div class="tutorial-banner-card">
+    <!-- 初心者向けAI実践チュートリアル誘導カード（1回でもやったら消える） -->
+    <div id="tutorialBannerCard" class="tutorial-banner-card">
       <div>
         <div style="font-size:0.88rem; font-weight:800; color:#6ee7b7;">AIと戦いながら学ぶ実践チュートリアル</div>
         <div style="font-size:0.76rem; color:#cbd5e1;">構え・役・奪取保護・虫眼鏡をAI戦の中で順番に体験できます。</div>
@@ -1053,8 +1064,8 @@
             ターン開始前に構えを選択してください
           </div>
           <div id="stanceButtonsRow" class="row">
-            <button class="btn-danger" onclick="selectStance('attack')">⚔️ 攻め</button>
-            <button class="btn-info" onclick="selectStance('defend')">🛡️ 守り</button>
+            <button id="stanceAttackBtn" class="btn-danger" onclick="selectStance('attack')">⚔️ 攻め</button>
+            <button id="stanceDefendBtn" class="btn-info" onclick="selectStance('defend')">🛡️ 守り</button>
           </div>
           <div id="stanceWaitingText" class="hidden" style="text-align:center; font-size:0.85rem; color:#93c5fd;">
             ✅ 構え決定済み！相手の選択を待っています...
@@ -1268,9 +1279,10 @@
             <button class="btn-sm" onclick="adminDealDamage('me')">自分にダメージ</button>
           </div>
 
-          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">アイテム状態操作：</div>
-          <div class="row">
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">アイテム＆ルーム整理：</div>
+          <div class="row" style="margin-bottom:6px;">
             <button class="btn-sm btn-info" onclick="adminResetMyItems()">自分アイテム使用済を復活</button>
+            <button class="btn-sm btn-danger" onclick="adminCleanupCurrentRoom()">現ルーム削除</button>
           </div>
         </div>
 
@@ -1306,6 +1318,8 @@
 
     const ADMIN_UID = "Mbx9cVrvOChLfzP4JYGZUpLso6a2";
     const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
+    const TUTORIAL_DONE_KEY = "tintiro_tutorial_completed_v1";
+    const SOUND_MUTE_KEY = "tintiro_sound_muted_v1";
     const MAX_HP = 20;
 
     // 準備画面で選ぶ通常アイテム定義
@@ -1407,23 +1421,23 @@
     const TUTORIAL_GUIDES = [
       {
         step: "🎓 AI実践チュートリアル 1/4",
-        title: "STEP 1：まずは「攻め／守り」の構えを選んでAIと勝負！",
-        body: "お互いHP20からスタートします。下の「⚔️ 攻め」か「🛡️ 守り」を押して構えを決めましょう。"
+        title: "STEP 1：光っている「⚔️ 攻め」か「🛡️ 守り」を押そう！",
+        body: "お互いHP20でスタートします。ラウンド開始前に構えを決めると、自動で次へ進みます。"
       },
       {
         step: "🎓 AI実践チュートリアル 2/4",
-        title: "STEP 2：サイコロを振って役とダメージを確認！",
-        body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、ヒフミ(1-2-3)は即負け＆被ダメ2倍です。サイコロを振ってみましょう！"
+        title: "STEP 2：光っている「🎲 サイコロを振る」を押そう！",
+        body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、ヒフミ(1-2-3)は即負け＆被ダメ2倍です。"
       },
       {
         step: "🎓 AI実践チュートリアル 3/4",
-        title: "STEP 3：持ち込みアイテム＆奪取保護を試そう！",
-        body: "相手から奪取されても自分のアイテムは奪われません。自分が「敵アイテム奪取」を使うときは開示済み指定かランダムを選べます。"
+        title: "STEP 3：持ち込みアイテム＆奪取保護を体験しよう！",
+        body: "相手から奪取されても自分のアイテムは奪われません。手持ちアイテムをタップして効果を試してみましょう！"
       },
       {
         step: "🎓 AI実践チュートリアル 4/4",
-        title: "STEP 4：特別アイテム（虫眼鏡・しっぽ切りハサミ）を活用！",
-        body: "虫眼鏡は1回につき相手アイテムを1種開示します。特別アイテムを使うとそのラウンドの被ダメは均一2倍になるので注意してAIを倒しましょう！"
+        title: "STEP 4：「⭐ 特別アイテム」を使ってAIを倒そう！",
+        body: "虫眼鏡は1回につき相手アイテムを1種開示します。特別アイテムを使うとそのラウンドの被ダメは均一2倍になります！"
       }
     ];
 
@@ -1444,12 +1458,15 @@
     let specialMenuOpen = false;
     let pendingStealSlotId = null;
     let lastShownFxId = null;
+    let lastSeenOpponentUid = null;
 
-    // ローカルAI戦 / チュートリアル戦用状態
+    // ローカルAI戦 / チュートリアル戦 / サウンド状態
     let localMode = null; // null | "ai" | "tutorial"
     let aiDifficulty = "normal"; // "easy" | "normal" | "hard"
     let tutorialGuideIndex = 0;
     let aiActionTimer = null;
+    let soundMuted = false;
+    let audioCtx = null;
 
     let localCheat = {
       enabled: false,
@@ -1458,8 +1475,95 @@
     };
 
     // ==========================================
+    // 効果音（Web Audio API）＆ チュートリアル完了管理
+    // ==========================================
+    function loadSoundPref() {
+      try {
+        soundMuted = localStorage.getItem(SOUND_MUTE_KEY) === "1";
+      } catch (e) {
+        soundMuted = false;
+      }
+      updateSoundButton();
+    }
+
+    function toggleSoundMute() {
+      soundMuted = !soundMuted;
+      try {
+        localStorage.setItem(SOUND_MUTE_KEY, soundMuted ? "1" : "0");
+      } catch (e) {}
+      updateSoundButton();
+      if (!soundMuted) playTone(660, 0.08, "sine");
+    }
+
+    function updateSoundButton() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (!btn) return;
+      btn.textContent = soundMuted ? "🔇 音OFF" : "🔊 音ON";
+    }
+
+    function playTone(freq, duration = 0.12, type = "triangle", gainPeak = 0.08) {
+      if (soundMuted) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, audioCtx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function playDiceSound() {
+      playTone(440, 0.07, "square", 0.05);
+      setTimeout(() => playTone(554, 0.08, "square", 0.05), 75);
+    }
+
+    function playHitSound(isCounter) {
+      if (isCounter) {
+        playTone(587, 0.11, "sawtooth", 0.07);
+        setTimeout(() => playTone(880, 0.16, "triangle", 0.08), 90);
+      } else {
+        playTone(220, 0.14, "sawtooth", 0.08);
+        setTimeout(() => playTone(165, 0.18, "triangle", 0.08), 80);
+      }
+    }
+
+    function markTutorialDoneAndHideBanner() {
+      try {
+        localStorage.setItem(TUTORIAL_DONE_KEY, "1");
+      } catch (e) {}
+      syncTutorialBannerVisibility();
+    }
+
+    function syncTutorialBannerVisibility() {
+      let done = false;
+      try {
+        done = localStorage.getItem(TUTORIAL_DONE_KEY) === "1";
+      } catch (e) {
+        done = false;
+      }
+      const banner = document.getElementById("tutorialBannerCard");
+      if (banner) {
+        banner.classList.toggle("hidden", done);
+      }
+    }
+
+    // ==========================================
     // 2. 認証・初期化
     // ==========================================
+    loadSoundPref();
+    syncTutorialBannerVisibility();
     loadLocalCheat();
 
     auth.onAuthStateChanged(async (user) => {
@@ -1523,6 +1627,8 @@
       if (!overlay) return;
 
       const isCounter = fx.type === "counter";
+      playHitSound(isCounter);
+
       const cls = isCounter ? "counter" : "attack";
       const title = isCounter ? "⚡ 反撃！！" : "⚔️ 攻撃！！";
 
@@ -1650,16 +1756,6 @@
       await auth.signOut();
     }
 
-    async function persistRoomOrLocal(patchFn) {
-      if (isLocalSession()) {
-        patchFn(latestRoomData);
-        renderRoom(latestRoomData);
-        scheduleAiNextStepIfNeeded();
-        return;
-      }
-      if (!currentRoomCode) return;
-    }
-
     async function adminSetHp(target) {
       if (!isAdmin || isSpectator() || !latestRoomData) return alert("プレイヤーとしてバトル中ではありません。");
       const targetKey = target === "me" ? myRoleKey : (myRoleKey === "p1" ? "p2" : "p1");
@@ -1763,6 +1859,15 @@
       alert("自分の手持ちアイテム・特別アイテムをすべて使用可能に戻しました。");
     }
 
+    async function adminCleanupCurrentRoom() {
+      if (!isAdmin || isLocalSession() || !currentRoomCode) {
+        return alert("削除対象のオンラインルームがありません。");
+      }
+      if (!confirm(`ルーム ${currentRoomCode} のデータを削除しますか？`)) return;
+      await db.ref(`chinchiro/${currentRoomCode}`).remove();
+      toggleModal("adminModal", false);
+    }
+
     // ==========================================
     // 5. マッチングモード切替・AI戦（弱・中・強）・AIチュートリアル
     // ==========================================
@@ -1790,17 +1895,17 @@
       if (diff === "easy") {
         descEl.textContent = "🌱 弱：構えやアイテム使用がランダムな初心者向けAIです。";
       } else if (diff === "hard") {
-        descEl.textContent = "🔥 強：低HP時の回復や有利な構え・アイテムを積極的に使う上級向けAIです。";
+        descEl.textContent = "🔥 強：低HP時の回復・奪取・特別アイテムや有利な構えを積極的に使う上級向けAIです。";
       } else {
-        descEl.textContent = "⚔️ 中：HPや戦況に応じて回復・防御・攻めを使い分けるバランス型AIです。";
+        descEl.textContent = "⚔️ 中：HPや戦況に応じて回復・奪取・虫眼鏡・攻め守りを使い分けるバランス型AIです。";
       }
     }
 
     function buildAiItemsByDifficulty(diff) {
       const poolByDiff = {
-        easy: ["heal_8", "even_dice", "odd_dice", "prob_shigoro", "extra_rolls"],
-        normal: ["heal_8", "drain_4", "nullify_dmg", "prob_shigoro", "force_hifumi", "double_atk"],
-        hard: ["heal_8", "drain_4", "nullify_dmg", "force_hifumi", "double_atk", "prob_shigoro"]
+        easy: ["heal_8", "even_dice", "odd_dice", "prob_shigoro", "extra_rolls", "steal_item"],
+        normal: ["heal_8", "drain_4", "nullify_dmg", "prob_shigoro", "force_hifumi", "double_atk", "steal_item"],
+        hard: ["heal_8", "drain_4", "nullify_dmg", "force_hifumi", "double_atk", "prob_shigoro", "steal_item"]
       };
       const pool = poolByDiff[diff] || poolByDiff.normal;
       const chosen = [];
@@ -1849,10 +1954,14 @@
         logs: [`${diffLabel} モードを選択しました。アイテムを3つ選んでください。`]
       };
 
+      playTone(523, 0.1, "triangle");
       renderRoom(latestRoomData);
     }
 
     function startTutorialBattle() {
+      // 1回でもチュートリアルを開始した人は上部の緑バナーを消す
+      markTutorialDoneAndHideBanner();
+
       clearAiTimer();
       localMode = "tutorial";
       aiDifficulty = "easy";
@@ -1901,6 +2010,7 @@
         logs: ["=== AI実践チュートリアル開始！ ==="]
       };
 
+      playTone(587, 0.1, "triangle");
       renderRoom(latestRoomData);
       scheduleAiNextStepIfNeeded();
     }
@@ -1924,6 +2034,7 @@
       if (tutorialGuideIndex > 0) {
         tutorialGuideIndex -= 1;
         renderTutorialGuide();
+        renderRoom(latestRoomData);
       }
     }
 
@@ -1931,8 +2042,10 @@
       if (tutorialGuideIndex < TUTORIAL_GUIDES.length - 1) {
         tutorialGuideIndex += 1;
         renderTutorialGuide();
+        renderRoom(latestRoomData);
       } else {
         document.getElementById("tutorialGuideCard").classList.add("hidden");
+        renderRoom(latestRoomData);
       }
     }
 
@@ -1944,25 +2057,69 @@
       }
       if (aiDifficulty === "hard") {
         if (ai.hp <= 7) return "defend";
-        return Math.random() < 0.65 ? "attack" : "defend";
+        return Math.random() < 0.68 ? "attack" : "defend";
       }
-      // normal
       if (ai.hp <= 6) return "defend";
       return Math.random() < 0.55 ? "attack" : "defend";
+    }
+
+    function maybeUseAiSpecialItem(data) {
+      const ai = data.p2;
+      if (!ai || localMode === "tutorial") return false;
+      const aiBuffs = normalizeBuffs(ai.buffs);
+      if (ai.hp < 12) return false;
+
+      const useChance = aiDifficulty === "hard" ? 0.25 : aiDifficulty === "normal" ? 0.12 : 0.04;
+      if (Math.random() >= useChance) return false;
+
+      if (!aiBuffs.usedMagnifierThisRound && Math.random() < 0.6) {
+        aiBuffs.usedMagnifierThisRound = true;
+        aiBuffs.specialTakenDouble = true;
+        ai.buffs = aiBuffs;
+        const msg = `${ai.name} が特別アイテム【虫眼鏡】を使用！（被ダメージ2倍）`;
+        data.lastBanner = msg;
+        appendLocalLog(msg);
+        return true;
+      }
+
+      if (!aiBuffs.usedScissorsThisRound && ai.hp >= 14) {
+        ai.hp -= 5;
+        const allIds = Object.keys(ITEMS);
+        const randomId = allIds[Math.floor(Math.random() * allIds.length)];
+        ai.items = [...(ai.items || []), {
+          slotId: `ai_gain_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          itemId: randomId
+        }];
+        aiBuffs.usedScissorsThisRound = true;
+        aiBuffs.specialTakenDouble = true;
+        ai.buffs = aiBuffs;
+        const msg = `${ai.name} が特別アイテム【しっぽ切りハサミ】を使用！（HP-5＆アイテム獲得／被ダメージ2倍）`;
+        data.lastBanner = msg;
+        appendLocalLog(msg);
+        return true;
+      }
+
+      return false;
     }
 
     function maybeUseAiItemBeforeRoll(data) {
       const ai = data.p2;
       const me = data.p1;
       if (!ai || !me) return false;
+
+      if (maybeUseAiSpecialItem(data)) {
+        return true;
+      }
+
       const used = { ...(ai.usedItems || {}) };
       const unusedSlots = (ai.items || []).filter(it => !used[it.slotId]);
       if (unusedSlots.length === 0) return false;
 
       const shouldAct =
+        localMode === "tutorial" ? false :
         aiDifficulty === "easy" ? Math.random() < 0.25 :
-        aiDifficulty === "hard" ? Math.random() < 0.65 :
-        Math.random() < 0.42;
+        aiDifficulty === "hard" ? Math.random() < 0.72 :
+        Math.random() < 0.48;
 
       if (!shouldAct) return false;
 
@@ -1971,7 +2128,12 @@
         chosen = unusedSlots.find(it => it.itemId === "heal_8" || it.itemId === "nullify_dmg");
       }
       if (!chosen && aiDifficulty !== "easy") {
-        chosen = unusedSlots.find(it => it.itemId === "drain_4" || it.itemId === "prob_shigoro" || it.itemId === "force_hifumi");
+        chosen = unusedSlots.find(it =>
+          it.itemId === "drain_4" ||
+          it.itemId === "prob_shigoro" ||
+          it.itemId === "force_hifumi" ||
+          it.itemId === "steal_item"
+        );
       }
       if (!chosen && aiDifficulty === "easy") {
         chosen = unusedSlots[Math.floor(Math.random() * unusedSlots.length)];
@@ -2011,6 +2173,15 @@
       } else if (chosen.itemId === "extra_rolls" && data.turnPlayer === "p2") {
         data.rollsLeft = (data.rollsLeft || 0) + 2;
         msg += `（残り振り直し+${2}回！）`;
+      } else if (chosen.itemId === "steal_item") {
+        // 奪取保護仕様：自分のアイテムは奪われないため、AI側アイテムを複製して補充する演出
+        const randPool = Object.keys(ITEMS).filter(k => k !== "steal_item");
+        const gotId = randPool[Math.floor(Math.random() * randPool.length)];
+        ai.items = [...(ai.items || []), {
+          slotId: `ai_steal_fallback_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          itemId: gotId
+        }];
+        msg += `（奪取保護により${me.name}のアイテムは守られ、予備【${ITEMS[gotId].short}】を確保！）`;
       }
 
       ai.buffs = aiBuffs;
@@ -2036,7 +2207,6 @@
 
       const data = latestRoomData;
 
-      // 構えフェーズでAIが未選択なら自動で構えを決定
       if (data.phase === "stance" && data.p1?.stance && !data.p2?.stance) {
         aiActionTimer = setTimeout(() => {
           if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -2057,7 +2227,6 @@
         return;
       }
 
-      // ロールフェーズでAIの番なら自動でロール進行
       if (data.phase === "roll" && data.turnPlayer === "p2") {
         aiActionTimer = setTimeout(() => {
           runLocalAiRollTurn();
@@ -2081,6 +2250,7 @@
         }
       }
 
+      playDiceSound();
       const attemptNum = 4 - (data.rollsLeft || 3);
       const { dice, consumedBuffs, note } = generateDiceForPlayer(ai.buffs || {}, attemptNum);
       ai.buffs = consumedBuffs;
@@ -2228,8 +2398,8 @@
       data.p2.stance = null;
       data.p2.roundResult = null;
 
-      if (localMode === "tutorial" && data.round === 2 && tutorialGuideIndex < 1) {
-        tutorialGuideIndex = 1;
+      if (localMode === "tutorial" && data.round === 2 && tutorialGuideIndex < 2) {
+        tutorialGuideIndex = 2;
       }
 
       renderRoom(data);
@@ -2469,6 +2639,7 @@
       specialMenuOpen = false;
       pendingStealSlotId = null;
       lastShownFxId = null;
+      lastSeenOpponentUid = null;
       roomEnteredAt = Date.now();
       renderItemSelector();
 
@@ -2479,11 +2650,25 @@
           resetToLobby();
           return;
         }
-        latestRoomData = snap.val();
+        const nextData = snap.val();
+        checkOpponentPresenceNotice(nextData);
+        latestRoomData = nextData;
         renderRoom(latestRoomData);
       });
 
       listenYaji(code);
+    }
+
+    function checkOpponentPresenceNotice(data) {
+      if (!data || isSpectator() || !myRoleKey) return;
+      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+      const opp = data[oppKey];
+      if (opp && opp.uid) {
+        lastSeenOpponentUid = opp.uid;
+      } else if (lastSeenOpponentUid && data.status === "battle") {
+        lastSeenOpponentUid = null;
+        alert("対戦相手がルームから退出しました。");
+      }
     }
 
     // ==========================================
@@ -2577,6 +2762,7 @@
       revealedOppSlotIds = [];
       specialMenuOpen = false;
       pendingStealSlotId = null;
+      lastSeenOpponentUid = null;
       isSearchingRandom = false;
       document.getElementById("randomIdleBox").classList.remove("hidden");
       document.getElementById("randomSearchingBox").classList.add("hidden");
@@ -2586,6 +2772,7 @@
       document.getElementById("lobbySection").classList.remove("hidden");
       document.getElementById("prepSection").classList.add("hidden");
       document.getElementById("battleSection").classList.add("hidden");
+      syncTutorialBannerVisibility();
     }
 
     function renderItemSelector() {
@@ -2617,6 +2804,7 @@
       if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) {
         return;
       }
+      playTone(500, 0.06, "sine", 0.05);
       const def = ITEMS[itemId];
       const maxForItem = def?.maxSelect || 1;
       const currentCount = selectedPrepItems.filter(id => id === itemId).length;
@@ -2644,6 +2832,7 @@
 
     async function toggleReady() {
       if (isSpectator() || !myRoleKey || selectedPrepItems.length !== 3) return;
+      playTone(660, 0.1, "triangle");
       const slotItems = selectedPrepItems.map((itemId, idx) => ({
         slotId: `slot_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         itemId
@@ -2722,6 +2911,7 @@
         return;
       }
 
+      playTone(740, 0.12, "triangle");
       let newHp = me.hp;
       let updatedMyItems = [...(me.items || [])];
       let bannerMsg = `${me.name} が特別アイテム【${SPECIAL_ITEMS[choiceId].name}】を使用！`;
@@ -2759,6 +2949,10 @@
 
       specialMenuOpen = false;
       document.getElementById("specialChoiceMenu").classList.add("hidden");
+
+      if (localMode === "tutorial" && tutorialGuideIndex < 3) {
+        tutorialGuideIndex = 3;
+      }
 
       if (isLocalSession()) {
         me.hp = newHp;
@@ -2876,6 +3070,11 @@
       used[stealSlotId] = true;
       pendingStealSlotId = null;
       document.getElementById("targetedStealPicker").classList.add("hidden");
+      playTone(784, 0.12, "triangle");
+
+      if (localMode === "tutorial" && tutorialGuideIndex < 3) {
+        tutorialGuideIndex = 3;
+      }
 
       if (isLocalSession()) {
         me.items = myItems;
@@ -2922,6 +3121,7 @@
         return;
       }
 
+      playTone(698, 0.11, "triangle");
       const myBuffs = normalizeBuffs(me.buffs);
       const oppBuffs = normalizeBuffs(opp.buffs);
 
@@ -3023,6 +3223,10 @@
         bannerMsg = `🏆 決着！ ${me.name} の勝利！`;
       } else if (newHp <= 0 && data.status === "battle") {
         bannerMsg = `🏆 決着！ ${opp.name} の勝利！`;
+      }
+
+      if (localMode === "tutorial" && tutorialGuideIndex < 3) {
+        tutorialGuideIndex = 3;
       }
 
       if (isLocalSession()) {
@@ -3130,6 +3334,7 @@
       const me = latestRoomData[myRoleKey];
       if (me?.stance) return;
 
+      playTone(620, 0.09, "triangle");
       myRollAttemptCount = 0;
 
       if (isLocalSession()) {
@@ -3251,6 +3456,7 @@
 
       const rollBtn = document.getElementById("rollBtn");
       rollBtn.disabled = true;
+      playDiceSound();
 
       [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.add("rolling"));
       await new Promise(r => setTimeout(r, 320));
@@ -3265,6 +3471,10 @@
       const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, myRollAttemptCount);
       const evalRes = evaluateDice(dice);
       const nextRollsLeft = data.rollsLeft - 1;
+
+      if (localMode === "tutorial" && tutorialGuideIndex === 1) {
+        tutorialGuideIndex = 2;
+      }
 
       if (isLocalSession()) {
         me.buffs = consumedBuffs;
@@ -3525,8 +3735,41 @@
     }
 
     // ==========================================
-    // 10. 画面描画（UI同期）
+    // 10. 画面描画（UI同期＆チュートリアル誘導ハイライト）
     // ==========================================
+    function clearTutorialHighlights() {
+      ["stanceAttackBtn", "stanceDefendBtn", "rollBtn", "specialToggleBtn"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("tut-highlight");
+      });
+      document.querySelectorAll(".battle-item-btn").forEach(btn => btn.classList.remove("tut-highlight"));
+    }
+
+    function applyTutorialHighlight(data) {
+      clearTutorialHighlights();
+      if (localMode !== "tutorial" || !data || data.status !== "battle") return;
+
+      if (data.phase === "stance" && !data.p1?.stance) {
+        document.getElementById("stanceAttackBtn").classList.add("tut-highlight");
+        document.getElementById("stanceDefendBtn").classList.add("tut-highlight");
+        tutorialGuideIndex = 0;
+        renderTutorialGuide();
+      } else if (data.phase === "roll" && data.turnPlayer === "p1") {
+        document.getElementById("rollBtn").classList.add("tut-highlight");
+        if (tutorialGuideIndex === 0) {
+          tutorialGuideIndex = 1;
+          renderTutorialGuide();
+        }
+      }
+
+      if (tutorialGuideIndex === 2) {
+        const firstUnusedBtn = document.querySelector(".battle-item-btn:not(.used)");
+        if (firstUnusedBtn) firstUnusedBtn.classList.add("tut-highlight");
+      } else if (tutorialGuideIndex === 3) {
+        document.getElementById("specialToggleBtn").classList.add("tut-highlight");
+      }
+    }
+
     function renderRoom(data) {
       document.getElementById("lobbySection").classList.add("hidden");
 
@@ -3740,6 +3983,8 @@
 
         renderScoutPanel(opp);
       }
+
+      applyTutorialHighlight(data);
 
       const logBox = document.getElementById("battleLog");
       const logs = data.logs || [];
