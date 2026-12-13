@@ -208,7 +208,7 @@
     }
 
     /* ==========================================
-       攻撃・反撃エフェクト＆ダメージ表記オーバーレイ
+       攻撃・反撃・ダメージ表記エフェクトオーバーレイ
        ========================================== */
     #combatFxOverlay {
       position: fixed;
@@ -557,6 +557,21 @@
       text-align: center;
     }
 
+    .steal-picker {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--accent);
+    }
+
+    .steal-target-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
     .scout-result-box {
       margin-top: 8px;
       padding: 8px 10px;
@@ -730,7 +745,7 @@
       <div id="prepPlayerControls">
         <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-          ※「HP8回復」は最大2回まで選択可能。「虫眼鏡」「しっぽ切りハサミ」はバトル中の「特別」ボタンから、そのターンに虫眼鏡を使用した場合に選択できます。
+          ※「HP8回復」は最大2回まで選択可能。「敵アイテム奪取」は通常ランダムですが、そのターンに虫眼鏡を使った場合のみ指定して奪えます。
         </p>
         <div id="itemSelectList" class="item-grid"></div>
 
@@ -833,19 +848,28 @@
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 特別ボタン（そのターンに虫眼鏡を使用した場合選択可能・1ターン各1回まで・被ダメ均一2倍） -->
+          <!-- 虫眼鏡使用ターン限定：奪うアイテム指定UI -->
+          <div id="targetedStealPicker" class="steal-picker hidden">
+            <div style="font-size:0.82rem; font-weight:800; color:#fde047;">
+              🎯 虫眼鏡発動中：奪う相手アイテムを指定してください
+            </div>
+            <div id="stealTargetButtons" class="steal-target-list"></div>
+            <button class="btn-sm" style="width:100%; margin-top:6px;" onclick="cancelTargetedSteal()">キャンセル</button>
+          </div>
+
+          <!-- 特別ボタン（1ターン各1回まで・被ダメ均一2倍） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
-              ⭐ 特別アイテム（このターン虫眼鏡使用時のみ選択可能）
+              ⭐ 特別アイテム（1ターン各1回・被ダメ2倍）
             </button>
 
             <div id="specialChoiceMenu" class="special-menu hidden">
               <div class="special-menu-note">
-                ⚠️ このターンに虫眼鏡を使用した場合選択可能。1ターン各1回まで・被ダメージは均一2倍になります！
+                ⚠️ 1ターンにそれぞれ1回まで使用可能。使用するとそのラウンドの被ダメージは均一2倍になります！
               </div>
               <div class="row">
                 <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
-                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手把握＆攻2倍/被2倍</span>
+                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手アイテム確認/被2倍</span>
                 </button>
                 <button id="specialScissorsBtn" class="btn-sm btn-danger" onclick="useSpecialChoice('tail_scissors')">
                   ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-5→ランダム獲得/被2倍</span>
@@ -893,7 +917,8 @@
           ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
         <li><strong>先行勝利時（攻撃）：</strong> 役の基本ダメージ ×（先行「攻め」なら2倍）× 攻撃力倍率。攻撃力2倍（2T）は自分が先行の時のみ残りカウントが1減ります。</li>
         <li><strong>後攻勝利時（反撃）：</strong> 後攻「攻め」なら役のダメージ分反撃、「守り」なら役の半分（切り捨て）を反撃。</li>
-        <li><strong>特別アイテム：</strong> そのターンに「虫眼鏡」を使用した場合のみ選択可能（1ターン各1回まで・被ダメ均一2倍）。</li>
+        <li><strong>特別アイテム：</strong> 1ターンにそれぞれ1回まで使用可能。使用するとそのラウンドの被ダメージは均一2倍（虫眼鏡は相手アイテム確認、しっぽ切りハサミはHP-5でランダムアイテム獲得）。</li>
+        <li><strong>敵アイテム奪取：</strong> 通常はランダムで1つ奪いますが、<strong>そのターンに虫眼鏡を使用した場合のみ</strong>奪うアイテムを指定できます。</li>
       </ul>
       <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
     </div>
@@ -1008,7 +1033,7 @@
     const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
     const MAX_HP = 20;
 
-    // 準備画面で選ぶ通常アイテム定義（⑨・⑩・⑫ 削除、敵アイテムランダム奪取 追加）
+    // 準備画面で選ぶ通常アイテム定義
     const ITEMS = {
       prob_shigoro: {
         id: "prob_shigoro",
@@ -1050,7 +1075,7 @@
         name: "⑥ 攻撃力2倍（2T・先行消費）",
         short: "攻撃2倍(2T)",
         maxSelect: 3,
-        desc: "自分が先行の2ラウンドの間、与えるダメージが2倍になる"
+        desc: "自分が先行の2ターンの間、与えるダメージが2倍になる"
       },
       even_dice: {
         id: "even_dice",
@@ -1082,10 +1107,10 @@
       },
       steal_item: {
         id: "steal_item",
-        name: "⑪ 敵アイテムランダム奪取",
+        name: "⑪ 敵アイテム奪取（虫眼鏡使用ターンは指定可）",
         short: "敵アイテム奪取",
         maxSelect: 3,
-        desc: "敵の所持アイテムをランダムに1つ奪って自分のものにする"
+        desc: "通常はランダムで1つ奪う。そのターンに虫眼鏡を使った場合のみ奪う相手アイテムを指定可能"
       }
     };
 
@@ -1094,7 +1119,7 @@
         id: "magnifier",
         name: "虫眼鏡",
         short: "虫眼鏡",
-        desc: "相手アイテム確認＆攻撃力2倍（1回）/ 被ダメ均一2倍"
+        desc: "相手アイテム確認 / 被ダメ均一2倍"
       },
       tail_scissors: {
         id: "tail_scissors",
@@ -1119,6 +1144,7 @@
     let myRollAttemptCount = 0;
     let lastScoutText = "";
     let specialMenuOpen = false;
+    let pendingStealSlotId = null;
     let lastShownFxId = null;
 
     let localCheat = {
@@ -1158,7 +1184,6 @@
     function normalizeBuffs(rawBuffs) {
       return Object.assign({
         doubleAtkTurns: 0,
-        magnifierAtkBoost: 0,
         specialTakenDouble: false,
         usedMagnifierThisRound: false,
         usedScissorsThisRound: false,
@@ -1606,6 +1631,7 @@
       myRollAttemptCount = 0;
       lastScoutText = "";
       specialMenuOpen = false;
+      pendingStealSlotId = null;
       lastShownFxId = null;
       roomEnteredAt = Date.now();
       renderItemSelector();
@@ -1711,6 +1737,7 @@
       myRollAttemptCount = 0;
       lastScoutText = "";
       specialMenuOpen = false;
+      pendingStealSlotId = null;
       isSearchingRandom = false;
       document.getElementById("randomIdleBox").classList.remove("hidden");
       document.getElementById("randomSearchingBox").classList.add("hidden");
@@ -1809,15 +1836,10 @@
     }
 
     // ==========================================
-    // 7. 特別ボタン（そのターン虫眼鏡使用時選択可能）＆ 通常アイテム
+    // 7. 特別ボタン（1ターン各1回）＆ アイテム使用（虫眼鏡ターン指定奪取対応）
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
-      const meBuffs = normalizeBuffs(latestRoomData[myRoleKey]?.buffs);
-      if (!meBuffs.usedMagnifierThisRound) {
-        alert("このターンに「虫眼鏡」を使用した場合のみ特別アイテムを選択できます。");
-        return;
-      }
       specialMenuOpen = !specialMenuOpen;
       document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen);
     }
@@ -1834,10 +1856,6 @@
 
       const myBuffs = normalizeBuffs(me.buffs);
 
-      if (choiceId !== "magnifier" && !myBuffs.usedMagnifierThisRound) {
-        alert("このターンに虫眼鏡を使用していないため選択できません。");
-        return;
-      }
       if (choiceId === "magnifier" && myBuffs.usedMagnifierThisRound) {
         alert("虫眼鏡はこのラウンドですでに使用済みです（1ターン1回まで）。");
         return;
@@ -1864,10 +1882,9 @@
           lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} のアイテム → [${labels.join(" / ")}]`;
         }
         renderScoutBox();
-        myBuffs.magnifierAtkBoost += 1;
         myBuffs.usedMagnifierThisRound = true;
         myBuffs.specialTakenDouble = true;
-        bannerMsg += "（相手アイテム把握＆攻撃力2倍／被ダメージ2倍！）";
+        bannerMsg += "（相手アイテム把握／被ダメージ2倍！）";
       } else if (choiceId === "tail_scissors") {
         if (newHp <= 5) {
           alert("HPが5以下のため、しっぽ切りハサミ（HP5消費）は使用できません。");
@@ -1898,6 +1915,106 @@
 
       await roomRef.update({ lastBanner: bannerMsg });
       await pushLog(currentRoomCode, bannerMsg);
+      renderBattle({
+        ...data,
+        [myRoleKey]: { ...me, hp: newHp, items: updatedMyItems, buffs: myBuffs }
+      });
+    }
+
+    function cancelTargetedSteal() {
+      pendingStealSlotId = null;
+      document.getElementById("targetedStealPicker").classList.add("hidden");
+    }
+
+    function openTargetedStealPicker(stealSlotId, opp) {
+      const oppItems = opp?.items || [];
+      const oppUsed = opp?.usedItems || {};
+      const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
+      const pool = unusedOpp.length > 0 ? unusedOpp : oppItems;
+
+      if (pool.length === 0) {
+        executeStealItem(stealSlotId, null, true);
+        return;
+      }
+
+      pendingStealSlotId = stealSlotId;
+      const picker = document.getElementById("targetedStealPicker");
+      const list = document.getElementById("stealTargetButtons");
+      list.innerHTML = "";
+
+      pool.forEach((targetSlot) => {
+        const itemDef = ITEMS[targetSlot.itemId];
+        const labelText = itemDef ? itemDef.name : targetSlot.itemId;
+        const btn = document.createElement("button");
+        btn.className = "btn-sm btn-primary";
+        btn.style.textAlign = "left";
+        btn.textContent = `🎯 ${labelText} を奪う`;
+        btn.onclick = () => executeStealItem(stealSlotId, targetSlot.slotId, true);
+        list.appendChild(btn);
+      });
+
+      picker.classList.remove("hidden");
+    }
+
+    async function executeStealItem(stealSlotId, chosenTargetSlotId, isTargetedByMagnifier) {
+      if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
+      const data = latestRoomData;
+      const me = data[myRoleKey];
+      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+      const opp = data[oppKey];
+      if (!opp) return;
+
+      const myItems = [...(me.items || [])];
+      const used = { ...(me.usedItems || {}) };
+      if (used[stealSlotId]) return;
+
+      let oppItems = [...(opp.items || [])];
+      let oppUsed = { ...(opp.usedItems || {}) };
+      let bannerMsg = `${me.name} が【${ITEMS.steal_item.short}】を使用！`;
+
+      const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
+      const pool = unusedOpp.length > 0 ? unusedOpp : oppItems;
+
+      let pick = null;
+      if (pool.length > 0) {
+        if (isTargetedByMagnifier && chosenTargetSlotId) {
+          pick = pool.find(it => it.slotId === chosenTargetSlotId) || pool[0];
+        } else {
+          pick = pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+
+      if (!pick) {
+        bannerMsg += "（相手が奪えるアイテムを持っていませんでした）";
+      } else {
+        oppItems = oppItems.filter(it => it.slotId !== pick.slotId);
+        delete oppUsed[pick.slotId];
+        const stolenSlot = {
+          slotId: `stolen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          itemId: pick.itemId
+        };
+        myItems.push(stolenSlot);
+        const stolenName = ITEMS[pick.itemId]?.short || pick.itemId;
+        bannerMsg += isTargetedByMagnifier
+          ? `（🔍虫眼鏡効果で【${stolenName}】を指定奪取！）`
+          : `（${opp.name} から【${stolenName}】をランダム奪取！）`;
+      }
+
+      used[stealSlotId] = true;
+      pendingStealSlotId = null;
+      document.getElementById("targetedStealPicker").classList.add("hidden");
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      await roomRef.child(myRoleKey).update({
+        items: myItems,
+        usedItems: used
+      });
+      await roomRef.child(oppKey).update({
+        items: oppItems,
+        usedItems: oppUsed
+      });
+      await roomRef.update({ lastBanner: bannerMsg });
+      await pushLog(currentRoomCode, bannerMsg);
     }
 
     async function useItem(slotId) {
@@ -1916,14 +2033,19 @@
       const used = { ...(me.usedItems || {}) };
       if (used[slotId]) return;
 
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const myBuffs = normalizeBuffs(me.buffs);
+
+      // 「敵アイテム奪取」は、そのターンに虫眼鏡を使用した場合のみ奪う相手アイテムを指定可能
+      if (itemId === "steal_item" && myBuffs.usedMagnifierThisRound) {
+        openTargetedStealPicker(slotId, opp);
+        return;
+      }
+
+      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const oppBuffs = normalizeBuffs(opp.buffs);
 
       let newHp = me.hp;
       let newOppHp = opp.hp;
-      let oppItems = [...(opp.items || [])];
-      let oppUsed = { ...(opp.usedItems || {}) };
       let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用！`;
       const roomUpdates = {};
       const myUpdates = {};
@@ -2017,25 +2139,8 @@
         }
 
         case "steal_item": {
-          const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
-          const pool = unusedOpp.length > 0 ? unusedOpp : oppItems;
-          if (pool.length === 0) {
-            bannerMsg += "（相手が奪えるアイテムを持っていませんでした）";
-          } else {
-            const pick = pool[Math.floor(Math.random() * pool.length)];
-            oppItems = oppItems.filter(it => it.slotId !== pick.slotId);
-            delete oppUsed[pick.slotId];
-            const stolenSlot = {
-              slotId: `stolen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              itemId: pick.itemId
-            };
-            myItems.push(stolenSlot);
-            oppUpdates.items = oppItems;
-            oppUpdates.usedItems = oppUsed;
-            const stolenName = ITEMS[pick.itemId]?.short || pick.itemId;
-            bannerMsg += `（${opp.name} から【${stolenName}】をランダム奪取！）`;
-          }
-          break;
+          await executeStealItem(slotId, null, false);
+          return;
         }
       }
 
@@ -2253,7 +2358,6 @@
       const r1 = firstP.roundResult;
       const r2 = secondP.roundResult;
 
-      // 勝敗判定（ヒフミは最弱、同ランクは目比較、同値は先行優先）
       let firstWins = true;
       if (r1.isHifumi && r2.isHifumi) {
         firstWins = true;
@@ -2283,15 +2387,11 @@
       const atkBuffs = normalizeBuffs(atkP.buffs);
       const defBuffs = normalizeBuffs(defP.buffs);
 
-      // 先行勝利時（攻撃）と後攻勝利時（反撃）のダメージ計算
       let dmg = 0;
       if (firstWins) {
         dmg = atkRes.baseDmg;
         if (atkP.stance === "attack") dmg *= 2;
         if (atkBuffs.doubleAtkTurns > 0) dmg *= 2;
-        if (atkBuffs.magnifierAtkBoost > 0) {
-          dmg *= Math.pow(2, atkBuffs.magnifierAtkBoost);
-        }
       } else {
         if (atkP.stance === "attack") {
           dmg = atkRes.baseDmg;
@@ -2314,13 +2414,10 @@
         extraLog = `（${defP.name} のダメージ無効が発動し0ダメージ！）`;
       }
 
-      // ラウンド終了後のバフ更新
-      atkBuffs.magnifierAtkBoost = 0;
       atkBuffs.specialTakenDouble = false;
       atkBuffs.usedMagnifierThisRound = false;
       atkBuffs.usedScissorsThisRound = false;
 
-      defBuffs.magnifierAtkBoost = 0;
       defBuffs.specialTakenDouble = false;
       defBuffs.usedMagnifierThisRound = false;
       defBuffs.usedScissorsThisRound = false;
@@ -2402,6 +2499,7 @@
       myRollAttemptCount = 0;
       lastScoutText = "";
       specialMenuOpen = false;
+      pendingStealSlotId = null;
       lastShownFxId = null;
       renderItemSelector();
     }
@@ -2582,6 +2680,8 @@
       } else {
         myItemsPanel.classList.remove("hidden");
         const me = data[myRoleKey];
+        const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+        const opp = data[oppKey];
         const myBuffs = normalizeBuffs(me?.buffs);
         const itemBtns = document.getElementById("battleItemBtns");
         itemBtns.innerHTML = "";
@@ -2595,16 +2695,29 @@
           const btn = document.createElement("button");
           btn.className = "battle-item-btn" + (isUsed ? " used" : "");
           btn.disabled = isUsed || data.status !== "battle";
-          btn.innerHTML = `<span>${item.short}</span><span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
+          const extraBadge = (item.id === "steal_item" && myBuffs.usedMagnifierThisRound && !isUsed)
+            ? `<span style="font-size:0.62rem;color:#fde047;">指定可</span>`
+            : `<span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
+          btn.innerHTML = `<span>${item.short}</span>${extraBadge}`;
           btn.onclick = () => useItem(slotObj.slotId);
           itemBtns.appendChild(btn);
         });
 
-        const canSelectSpecial = (data.status === "battle") && myBuffs.usedMagnifierThisRound;
-        document.getElementById("specialToggleBtn").disabled = !canSelectSpecial;
-        document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen || !canSelectSpecial);
-        document.getElementById("specialMagnifierBtn").disabled = !canSelectSpecial || myBuffs.usedMagnifierThisRound;
-        document.getElementById("specialScissorsBtn").disabled = !canSelectSpecial || myBuffs.usedScissorsThisRound;
+        const isBattle = (data.status === "battle");
+        document.getElementById("specialToggleBtn").disabled = !isBattle;
+        document.getElementById("specialChoiceMenu").classList.toggle("hidden", !specialMenuOpen || !isBattle);
+        document.getElementById("specialMagnifierBtn").disabled = !isBattle || myBuffs.usedMagnifierThisRound;
+        document.getElementById("specialScissorsBtn").disabled = !isBattle || myBuffs.usedScissorsThisRound;
+
+        if (pendingStealSlotId) {
+          const stillHasSteal = myItems.some(it => it.slotId === pendingStealSlotId && !usedMap[it.slotId]);
+          if (!stillHasSteal || !myBuffs.usedMagnifierThisRound || !opp) {
+            cancelTargetedSteal();
+          } else {
+            openTargetedStealPicker(pendingStealSlotId, opp);
+          }
+        }
+
         renderScoutBox();
       }
 
@@ -2639,7 +2752,6 @@
         }
       }
       if (p.buffs?.doubleAtkTurns > 0) tags.push({ cls: "", text: `🔥攻撃2倍(先行残${p.buffs.doubleAtkTurns}R)` });
-      if (p.buffs?.magnifierAtkBoost > 0) tags.push({ cls: "", text: `🔍虫眼鏡攻${Math.pow(2, p.buffs.magnifierAtkBoost)}倍` });
       if (p.buffs?.specialTakenDouble) tags.push({ cls: "debuff", text: "⚠️特別被ダメ2倍" });
       if (p.buffs?.nullifyDmg) tags.push({ cls: "", text: "🛡️ダメ無効" });
       if (p.buffs?.probShigoroLeft > 0) tags.push({ cls: "", text: `🎲確率ジゴロ(残${p.buffs.probShigoroLeft})` });
