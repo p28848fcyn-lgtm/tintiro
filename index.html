@@ -6,8 +6,9 @@
   <title>🎲 チンチロバトル PvP</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
+      --bg: #0b1120;
+      --panel: #162033;
+      --panel-2: #1e293b;
       --panel-light: #334155;
       --accent: #f59e0b;
       --accent-hover: #d97706;
@@ -18,7 +19,7 @@
       --special: #ec4899;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --border: #475569;
+      --border: #334155;
     }
 
     * {
@@ -29,16 +30,17 @@
     body {
       margin: 0;
       padding: 0;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
       line-height: 1.5;
-      padding-bottom: env(safe-area-inset-bottom, 20px);
+      padding-bottom: env(safe-area-inset-bottom, 24px);
       overflow-x: hidden;
+      min-height: 100vh;
     }
 
     .container {
-      max-width: 540px;
+      max-width: 560px;
       margin: 0 auto;
       padding: 12px;
       position: relative;
@@ -49,17 +51,18 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 4px 12px;
-      border-bottom: 1px solid var(--border);
+      padding: 10px 6px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
       margin-bottom: 12px;
     }
 
     header h1 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       margin: 0;
       display: flex;
       align-items: center;
       gap: 6px;
+      letter-spacing: 0.3px;
     }
 
     .header-btns {
@@ -69,7 +72,7 @@
 
     button {
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 700;
       border: none;
       border-radius: 10px;
@@ -77,8 +80,12 @@
       cursor: pointer;
       color: #fff;
       background: var(--panel-light);
-      transition: transform 0.08s, opacity 0.15s;
+      transition: transform 0.08s, opacity 0.15s, filter 0.15s;
       touch-action: manipulation;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.06);
     }
 
     button:active:not(:disabled) {
@@ -90,26 +97,30 @@
       cursor: not-allowed;
     }
 
-    .btn-primary { background: var(--accent); color: #0f172a; }
-    .btn-danger { background: var(--danger); }
-    .btn-success { background: var(--success); color: #0f172a; }
-    .btn-info { background: var(--info); }
-    .btn-purple { background: var(--purple); color: #fff; }
-    .btn-special { background: linear-gradient(135deg, #ec4899, #f59e0b); color: #0f172a; }
+    .btn-primary { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0f172a; }
+    .btn-danger { background: linear-gradient(135deg, #f87171, #ef4444); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #34d399, #10b981); color: #0f172a; }
+    .btn-info { background: linear-gradient(135deg, #60a5fa, #3b82f6); color: #fff; }
+    .btn-purple { background: linear-gradient(135deg, #c084fc, #a855f7); color: #fff; }
+    .btn-special { background: linear-gradient(135deg, #f472b6, #f59e0b); color: #0f172a; }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
 
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      background: rgba(22, 32, 51, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 16px;
       padding: 14px;
       margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
 
     .card h2 {
       font-size: 1rem;
       margin: 0 0 10px;
       color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
     input[type="text"], input[type="email"], input[type="password"], input[type="number"], select {
@@ -117,7 +128,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: #0b1120;
       color: var(--text);
       font-size: 1rem;
       margin-bottom: 8px;
@@ -146,7 +157,7 @@
     }
 
     .mode-tab {
-      background: #0f172a;
+      background: #0b1120;
       border: 2px solid var(--border);
       color: var(--muted);
       padding: 10px 8px;
@@ -207,9 +218,7 @@
       100% { transform: translateX(calc(-100vw - 120%)); }
     }
 
-    /* ==========================================
-       攻撃・反撃・ダメージ表記エフェクトオーバーレイ
-       ========================================== */
+    /* 攻撃・反撃・ダメージ表記エフェクトオーバーレイ */
     #combatFxOverlay {
       position: fixed;
       inset: 0;
@@ -286,13 +295,13 @@
     }
 
     .fx-popup.attack {
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 3px solid #ef4444;
       box-shadow: 0 0 35px rgba(239, 68, 68, 0.65);
     }
 
     .fx-popup.counter {
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 3px solid #38bdf8;
       box-shadow: 0 0 38px rgba(56, 189, 248, 0.75);
     }
@@ -353,44 +362,47 @@
     }
 
     .player-box {
-      background: var(--panel);
+      background: rgba(22, 32, 51, 0.95);
       border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
+      border-radius: 14px;
+      padding: 11px;
     }
 
     .player-box.active-turn {
       border-color: var(--accent);
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
     }
 
     .player-name {
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.88rem;
+      font-weight: 800;
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 6px;
+      gap: 4px;
     }
 
     .badge {
       font-size: 0.7rem;
-      padding: 2px 6px;
-      border-radius: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
       background: var(--panel-light);
+      white-space: nowrap;
     }
 
-    .badge-first { background: var(--accent); color: #000; }
-    .badge-second { background: var(--info); color: #fff; }
-    .badge-spec { background: var(--purple); color: #fff; }
+    .badge-first { background: var(--accent); color: #000; font-weight: 800; }
+    .badge-second { background: var(--info); color: #fff; font-weight: 800; }
+    .badge-spec { background: var(--purple); color: #fff; font-weight: 800; }
 
     .hp-bar-wrap {
       width: 100%;
       height: 14px;
-      background: #0f172a;
+      background: #0b1120;
       border-radius: 999px;
       overflow: hidden;
       margin-bottom: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
 
     .hp-bar {
@@ -400,8 +412,8 @@
     }
 
     .hp-text {
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.84rem;
+      font-weight: 800;
       text-align: right;
     }
 
@@ -417,25 +429,37 @@
       font-size: 0.7rem;
       padding: 2px 6px;
       border-radius: 6px;
-      background: rgba(245, 158, 11, 0.2);
-      border: 1px solid var(--accent);
-      color: var(--accent);
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      color: #fde68a;
     }
 
     .buff-tag.debuff {
       background: rgba(239, 68, 68, 0.2);
-      border-color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.7);
       color: #fca5a5;
     }
 
     /* サイコロ表示 */
     .dice-arena {
       text-align: center;
-      padding: 14px 10px;
-      background: #0b1120;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+      padding: 14px 12px;
+      background: linear-gradient(180deg, #0b1120 0%, #111b31 100%);
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
       margin-bottom: 12px;
+    }
+
+    .phase-pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      color: #93c5fd;
+      margin-bottom: 6px;
     }
 
     .dice-row {
@@ -446,17 +470,17 @@
     }
 
     .die {
-      width: 62px;
-      height: 62px;
-      background: #fff;
+      width: 64px;
+      height: 64px;
+      background: #ffffff;
       color: #0f172a;
-      border-radius: 12px;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2rem;
+      font-size: 2.05rem;
       font-weight: 900;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45), inset 0 -3px 0 #cbd5e1;
       user-select: none;
     }
 
@@ -475,7 +499,7 @@
 
     .role-display {
       font-size: 1.15rem;
-      font-weight: 800;
+      font-weight: 900;
       color: var(--accent);
       min-height: 1.6em;
     }
@@ -494,20 +518,20 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #0f172a;
+      background: #0b1120;
       border: 2px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 12px;
       cursor: pointer;
     }
 
     .item-option.selected {
       border-color: var(--accent);
-      background: rgba(245, 158, 11, 0.12);
+      background: rgba(245, 158, 11, 0.13);
     }
 
     .item-title {
-      font-weight: 700;
+      font-weight: 800;
       font-size: 0.92rem;
     }
 
@@ -519,21 +543,22 @@
     .battle-items {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      gap: 8px;
       margin-top: 8px;
     }
 
     .battle-item-btn {
-      padding: 8px 6px;
-      font-size: 0.76rem;
+      padding: 9px 6px;
+      font-size: 0.78rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      min-height: 54px;
-      background: #0f172a;
-      border: 1px solid var(--accent);
+      gap: 3px;
+      min-height: 58px;
+      background: #0b1120;
+      border: 1px solid rgba(245, 158, 11, 0.75);
+      border-radius: 12px;
     }
 
     .battle-item-btn.used {
@@ -545,13 +570,13 @@
     .special-menu {
       margin-top: 8px;
       padding: 10px;
-      border-radius: 10px;
-      background: rgba(236, 72, 153, 0.1);
-      border: 1px solid var(--special);
+      border-radius: 12px;
+      background: rgba(236, 72, 153, 0.12);
+      border: 1px solid rgba(236, 72, 153, 0.65);
     }
 
     .special-menu-note {
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       color: #fbcfe8;
       margin-bottom: 8px;
       text-align: center;
@@ -559,56 +584,141 @@
 
     .steal-picker {
       margin-top: 10px;
-      padding: 10px;
-      border-radius: 10px;
+      padding: 12px;
+      border-radius: 12px;
       background: rgba(245, 158, 11, 0.12);
-      border: 1px solid var(--accent);
+      border: 1.5px solid var(--accent);
     }
 
     .steal-target-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .scout-result-box {
+      gap: 7px;
       margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid var(--info);
-      font-size: 0.82rem;
-      color: #93c5fd;
     }
 
-    /* ログ & トースト */
+    /* 見やすい虫眼鏡カードUI */
+    .scout-panel {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(30, 58, 138, 0.35), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(96, 165, 250, 0.6);
+    }
+
+    .scout-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+
+    .scout-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .scout-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 0.83rem;
+    }
+
+    .scout-card.revealed {
+      border-color: rgba(96, 165, 250, 0.7);
+    }
+
+    .scout-card.hidden-slot {
+      color: var(--muted);
+      border-style: dashed;
+    }
+
+    .scout-status-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .pill-unused {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .pill-used {
+      background: rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+    }
+
+    /* ログ & バナー */
     .log-box {
-      max-height: 160px;
+      max-height: 165px;
       overflow-y: auto;
       background: #0b1120;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px;
       font-size: 0.82rem;
       border: 1px solid var(--border);
     }
 
     .log-entry {
-      margin-bottom: 5px;
-      padding-bottom: 5px;
-      border-bottom: 1px dashed #1e293b;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.18);
+    }
+
+    .log-entry:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
     }
 
     .effect-banner {
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid var(--success);
-      color: #6ee7b7;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 700;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
       margin-bottom: 10px;
       text-align: center;
+    }
+
+    /* ルール解説カード */
+    .rule-box {
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .rule-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: #fde68a;
+    }
+
+    .rule-box ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.83rem;
+      color: #e2e8f0;
+    }
+
+    .rule-box li {
+      margin-bottom: 4px;
     }
 
     /* モーダル */
@@ -626,10 +736,10 @@
     .modal-content {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       max-height: 88vh;
       overflow-y: auto;
     }
@@ -663,7 +773,7 @@
     <header>
       <h1>🎲 チンチロバトル PvP</h1>
       <div class="header-btns">
-        <button class="btn-sm" onclick="toggleModal('rulesModal', true)">ルール</button>
+        <button class="btn-sm btn-primary" onclick="toggleModal('rulesModal', true)">📖 ルール解説</button>
         <button class="btn-sm hidden" id="adminOpenBtn" style="background:var(--danger);" onclick="toggleModal('adminModal', true)">管理</button>
         <button class="btn-sm" id="adminLoginOpenBtn" onclick="toggleModal('adminModal', true)">認証</button>
       </div>
@@ -737,15 +847,15 @@
         <button class="btn-sm btn-danger" onclick="leaveRoom()">退出</button>
       </div>
 
-      <div style="background:#0f172a; padding:10px; border-radius:10px; margin-bottom:12px; font-size:0.88rem;">
+      <div style="background:#0b1120; padding:10px 12px; border-radius:12px; margin-bottom:12px; font-size:0.88rem; border:1px solid var(--border);">
         <div>プレイヤー1: <strong id="prepP1Name">待機中...</strong> <span id="prepP1Ready" class="badge">選択中</span></div>
-        <div style="margin-top:4px;">プレイヤー2: <strong id="prepP2Name">待機中...</strong> <span id="prepP2Ready" class="badge">待機</span></div>
+        <div style="margin-top:6px;">プレイヤー2: <strong id="prepP2Name">待機中...</strong> <span id="prepP2Ready" class="badge">待機</span></div>
       </div>
 
       <div id="prepPlayerControls">
         <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-          ※「HP8回復」は最大2回まで選択可能。「敵アイテム奪取」は通常ランダムですが、そのターンに虫眼鏡を使った場合のみ指定して奪えます。
+          ※「HP8回復」は最大2回まで選択可能。「敵アイテム奪取」は相手から奪われず、虫眼鏡で開示済みの相手アイテムを指定奪取するかランダム奪取を選べます。
         </p>
         <div id="itemSelectList" class="item-grid"></div>
 
@@ -797,7 +907,8 @@
 
       <!-- サイコロアリーナ -->
       <div class="dice-arena">
-        <div id="turnPrompt" style="font-size:0.9rem; font-weight:700; margin-bottom:4px;">待機中...</div>
+        <div id="phasePill" class="phase-pill">フェーズ</div>
+        <div id="turnPrompt" style="font-size:0.94rem; font-weight:800; margin-bottom:4px;">待機中...</div>
         <div style="font-size:0.78rem; color:var(--muted);" id="subPrompt">-</div>
 
         <div class="dice-row">
@@ -813,7 +924,7 @@
       <!-- 操作コントロール（プレイヤー用） -->
       <div id="actionCard" class="card">
         <div id="stanceControls" class="hidden">
-          <div id="stancePromptText" style="font-size:0.88rem; font-weight:700; margin-bottom:8px; text-align:center;">
+          <div id="stancePromptText" style="font-size:0.88rem; font-weight:800; margin-bottom:8px; text-align:center;">
             ターン開始前に構えを選択してください
           </div>
           <div id="stanceButtonsRow" class="row">
@@ -832,7 +943,7 @@
         </div>
 
         <div id="gameOverControls" class="hidden" style="text-align:center;">
-          <h2 id="winnerText" style="font-size:1.3rem; margin-bottom:10px;">決着！</h2>
+          <h2 id="winnerText" style="font-size:1.3rem; margin-bottom:10px; justify-content:center;">決着！</h2>
           <button id="rematchBtn" class="btn-success" style="width:100%;" onclick="rematchReset()">
             もう一度アイテムを選んで再戦する
           </button>
@@ -843,33 +954,36 @@
         </div>
 
         <div id="myItemsPanel" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
-          <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">
+          <div style="font-size:0.82rem; color:var(--muted); font-weight:800;">
             所持アイテム（タップで使用・各1回まで）
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 虫眼鏡使用ターン限定：奪うアイテム指定UI -->
+          <!-- 敵アイテム奪取：開示済み選択 & ランダム奪取ピッカー -->
           <div id="targetedStealPicker" class="steal-picker hidden">
-            <div style="font-size:0.82rem; font-weight:800; color:#fde047;">
-              🎯 虫眼鏡発動中：奪う相手アイテムを指定してください
+            <div style="font-size:0.84rem; font-weight:900; color:#fde047;">
+              🎯 敵アイテム奪取の奪い方を選択
+            </div>
+            <div style="font-size:0.75rem; color:#e2e8f0; margin-top:2px;">
+              虫眼鏡で開示済みのアイテムを指定して奪うか、ランダムで1つ奪えます。
             </div>
             <div id="stealTargetButtons" class="steal-target-list"></div>
-            <button class="btn-sm" style="width:100%; margin-top:6px;" onclick="cancelTargetedSteal()">キャンセル</button>
+            <button class="btn-sm" style="width:100%; margin-top:8px;" onclick="cancelTargetedSteal()">キャンセル</button>
           </div>
 
           <!-- 特別ボタン（1ターン各1回まで・被ダメ均一2倍） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
-              ⭐ 特別アイテム（1ターン各1回・被ダメ2倍）
+              ⭐ 特別アイテム（1回につき1種開示 / 被ダメ2倍）
             </button>
 
             <div id="specialChoiceMenu" class="special-menu hidden">
               <div class="special-menu-note">
-                ⚠️ 1ターンにそれぞれ1回まで使用可能。使用するとそのラウンドの被ダメージは均一2倍になります！
+                ⚠️ 各1回/ラウンド。使用するとそのラウンドの被ダメージは均一2倍になります！
               </div>
               <div class="row">
                 <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
-                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手アイテム確認/被2倍</span>
+                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手アイテム1種開示/被2倍</span>
                 </button>
                 <button id="specialScissorsBtn" class="btn-sm btn-danger" onclick="useSpecialChoice('tail_scissors')">
                   ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-5→ランダム獲得/被2倍</span>
@@ -878,13 +992,19 @@
             </div>
           </div>
 
-          <!-- 虫眼鏡の鑑定結果表示 -->
-          <div id="scoutResultBox" class="scout-result-box hidden"></div>
+          <!-- 見やすい虫眼鏡の開示カードパネル -->
+          <div id="scoutPanel" class="scout-panel hidden">
+            <div class="scout-header">
+              <span>🔍 虫眼鏡 鑑定カード</span>
+              <span id="scoutProgressBadge" class="badge badge-second">0/0 開示</span>
+            </div>
+            <div id="scoutCardsList" class="scout-cards"></div>
+          </div>
         </div>
       </div>
 
       <!-- 野次送信カード -->
-      <div class="card" style="border-color:var(--purple);">
+      <div class="card" style="border-color:rgba(168, 85, 247, 0.5);">
         <h2 style="color:#d8b4fe;">📣 画面に野次を飛ばす</h2>
         <div class="row" style="margin-bottom:8px;">
           <input type="text" id="yajiInput" maxlength="40" placeholder="野次を入力（例：そこは攻めだろ！、ヒフミ来い！）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter')sendYaji()" />
@@ -905,22 +1025,52 @@
     </section>
   </div>
 
-  <!-- ルールモーダル -->
+  <!-- 分かりやすいルール解説モーダル -->
   <div id="rulesModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('rulesModal',false)">
     <div class="modal-content">
-      <h2 style="margin-top:0; color:var(--accent);">🎲 チンチロバトル PvP ルール</h2>
-      <ul style="padding-left:18px; font-size:0.86rem;">
-        <li><strong>HP20</strong>からスタート。先に相手を0にした方が勝利。</li>
-        <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者が先行）。</li>
-        <li><strong>ラウンド開始前に両者同時に「攻め / 守り」を決定</strong>し、そのあと先行→後行の順で最大3回サイコロを振ります。</li>
-        <li><strong>役の強さ &amp; 基本ダメージ：</strong><br>
-          ピンゾロ(1-1-1): 5 / アラシ(ゾロ目): 3 / シゴロ(4-5-6): 2 / 普通の目(ペア): 1 / 役なし: 0 / ヒフミ(1-2-3): 即負け＆被ダメ2倍</li>
-        <li><strong>先行勝利時（攻撃）：</strong> 役の基本ダメージ ×（先行「攻め」なら2倍）× 攻撃力倍率。攻撃力2倍（2T）は自分が先行の時のみ残りカウントが1減ります。</li>
-        <li><strong>後攻勝利時（反撃）：</strong> 後攻「攻め」なら役のダメージ分反撃、「守り」なら役の半分（切り捨て）を反撃。</li>
-        <li><strong>特別アイテム：</strong> 1ターンにそれぞれ1回まで使用可能。使用するとそのラウンドの被ダメージは均一2倍（虫眼鏡は相手アイテム確認、しっぽ切りハサミはHP-5でランダムアイテム獲得）。</li>
-        <li><strong>敵アイテム奪取：</strong> 通常はランダムで1つ奪いますが、<strong>そのターンに虫眼鏡を使用した場合のみ</strong>奪うアイテムを指定できます。</li>
-      </ul>
-      <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">閉じる</button>
+      <h2 style="margin-top:0; color:var(--accent);">📖 チンチロバトル PvP ルール解説</h2>
+
+      <div class="rule-box">
+        <h3>1. 勝利条件とラウンドの流れ</h3>
+        <ul>
+          <li>お互い <strong>HP20</strong> からスタートし、相手のHPを <strong>0</strong> にしたら勝ちです。</li>
+          <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者が先行）。</li>
+          <li>まず両者が同時に <strong>「⚔️ 攻め」か「🛡️ 守り」</strong> を選び、その後 <strong>先行 → 後行</strong> の順でサイコロを振ります。</li>
+          <li>役なし（目なし）が出たときは、残り振り直し回数の範囲で振り直せます。</li>
+        </ul>
+      </div>
+
+      <div class="rule-box">
+        <h3>2. 役の種類と基本ダメージ</h3>
+        <ul>
+          <li><strong>ピンゾロ（1-1-1）</strong>：基本ダメージ <strong>5</strong>（最強）</li>
+          <li><strong>アラシ（同じ数字3つ：222〜666）</strong>：基本ダメージ <strong>3</strong></li>
+          <li><strong>シゴロ（4-5-6）</strong>：基本ダメージ <strong>2</strong></li>
+          <li><strong>普通の目（ゾロ目ペア＋残り1つ）</strong>：基本ダメージ <strong>1</strong>（ペア以外の数字が強い）</li>
+          <li><strong>役なし（目なし）</strong>：基本ダメージ <strong>0</strong>（振り直し可能）</li>
+          <li><strong>ヒフミ（1-2-3）</strong>：<strong>即負け扱い</strong>＆被ダメージ <strong>2倍</strong></li>
+        </ul>
+      </div>
+
+      <div class="rule-box">
+        <h3>3. 「攻め」と「守り」の違い</h3>
+        <ul>
+          <li><strong>先行が勝ったとき（攻撃）</strong>：基本ダメージ ×（先行「攻め」なら <strong>2倍</strong>）× 攻撃力倍率。</li>
+          <li><strong>後攻が勝ったとき（反撃）</strong>：後攻「攻め」なら基本ダメージ分を反撃、「守り」なら基本ダメージの<strong>半分（切り捨て）</strong>を反撃。</li>
+        </ul>
+      </div>
+
+      <div class="rule-box">
+        <h3>4. アイテム・奪取保護・虫眼鏡の仕様</h3>
+        <ul>
+          <li><strong>奪取保護</strong>：相手から「敵アイテム奪取」を使われても、<strong>自分のアイテムは奪われません</strong>。</li>
+          <li><strong>自分が「敵アイテム奪取」を使うとき</strong>：虫眼鏡で<strong>開示済みの相手アイテムを指定して奪う</strong>ことも、<strong>それ以外（ランダム）で1つ奪う</strong>こともできます。</li>
+          <li><strong>🔍 虫眼鏡（特別アイテム）</strong>：使うたびに相手の未開示アイテムを <strong>1種類ずつ</strong> 開示します。攻撃力バフはなく、使用ラウンドの被ダメージは<strong>均一2倍</strong>になります。</li>
+          <li><strong>✂️ しっぽ切りハサミ（特別アイテム）</strong>：自分のHPを5減らしてランダムなアイテムを1つ獲得します。使用ラウンドの被ダメージは<strong>均一2倍</strong>になります。</li>
+        </ul>
+      </div>
+
+      <button class="btn-primary" style="width:100%;" onclick="toggleModal('rulesModal',false)">わかった！閉じる</button>
     </div>
   </div>
 
@@ -1107,10 +1257,10 @@
       },
       steal_item: {
         id: "steal_item",
-        name: "⑪ 敵アイテム奪取（虫眼鏡使用ターンは指定可）",
+        name: "⑪ 敵アイテム奪取（開示選択 / ランダム可・奪取保護）",
         short: "敵アイテム奪取",
         maxSelect: 3,
-        desc: "通常はランダムで1つ奪う。そのターンに虫眼鏡を使った場合のみ奪う相手アイテムを指定可能"
+        desc: "虫眼鏡で開示済みの相手アイテムを指定奪取するか、それ以外（ランダム）で1つ奪う。相手からは奪われない。"
       }
     };
 
@@ -1119,7 +1269,7 @@
         id: "magnifier",
         name: "虫眼鏡",
         short: "虫眼鏡",
-        desc: "相手アイテム確認 / 被ダメ均一2倍"
+        desc: "相手アイテム1種開示 / 被ダメ均一2倍"
       },
       tail_scissors: {
         id: "tail_scissors",
@@ -1142,7 +1292,7 @@
     let latestRoomData = null;
     let selectedPrepItems = [];
     let myRollAttemptCount = 0;
-    let lastScoutText = "";
+    let revealedOppSlotIds = []; // 虫眼鏡で1回につき1種類ずつ開示した相手slotIdの配列
     let specialMenuOpen = false;
     let pendingStealSlotId = null;
     let lastShownFxId = null;
@@ -1629,7 +1779,7 @@
       currentRoomCode = code;
       selectedPrepItems = [];
       myRollAttemptCount = 0;
-      lastScoutText = "";
+      revealedOppSlotIds = [];
       specialMenuOpen = false;
       pendingStealSlotId = null;
       lastShownFxId = null;
@@ -1735,7 +1885,7 @@
       myRoleKey = null;
       latestRoomData = null;
       myRollAttemptCount = 0;
-      lastScoutText = "";
+      revealedOppSlotIds = [];
       specialMenuOpen = false;
       pendingStealSlotId = null;
       isSearchingRandom = false;
@@ -1836,7 +1986,7 @@
     }
 
     // ==========================================
-    // 7. 特別ボタン（1ターン各1回）＆ アイテム使用（虫眼鏡ターン指定奪取対応）
+    // 7. 特別ボタン（虫眼鏡1種ずつ開示）＆ 奪取保護＆アイテム使用
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -1870,21 +2020,19 @@
       let bannerMsg = `${me.name} が特別アイテム【${SPECIAL_ITEMS[choiceId].name}】を使用！`;
 
       if (choiceId === "magnifier") {
-        const oppUsed = opp.usedItems || {};
         const oppItemsList = opp.items || [];
-        if (oppItemsList.length === 0) {
-          lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} はアイテムを持っていません。`;
+        // まだ開示していない相手アイテム枠から1つだけ開示する
+        const unrevealed = oppItemsList.filter(it => !revealedOppSlotIds.includes(it.slotId));
+        if (unrevealed.length > 0) {
+          const picked = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+          revealedOppSlotIds.push(picked.slotId);
+          const pickedName = ITEMS[picked.itemId]?.short || picked.itemId;
+          bannerMsg += `（【${pickedName}】を1種開示！被ダメージ2倍）`;
         } else {
-          const labels = oppItemsList.map(it => {
-            const nm = ITEMS[it.itemId]?.short || it.itemId;
-            return oppUsed[it.slotId] ? `${nm}(使用済)` : `${nm}(未使用)`;
-          });
-          lastScoutText = `🔍 虫眼鏡の鑑定結果：${opp.name} のアイテム → [${labels.join(" / ")}]`;
+          bannerMsg += "（相手アイテムはすべて開示済み！被ダメージ2倍）";
         }
-        renderScoutBox();
         myBuffs.usedMagnifierThisRound = true;
         myBuffs.specialTakenDouble = true;
-        bannerMsg += "（相手アイテム把握／被ダメージ2倍！）";
       } else if (choiceId === "tail_scissors") {
         if (newHp <= 5) {
           alert("HPが5以下のため、しっぽ切りハサミ（HP5消費）は使用できません。");
@@ -1915,10 +2063,7 @@
 
       await roomRef.update({ lastBanner: bannerMsg });
       await pushLog(currentRoomCode, bannerMsg);
-      renderBattle({
-        ...data,
-        [myRoleKey]: { ...me, hp: newHp, items: updatedMyItems, buffs: myBuffs }
-      });
+      renderScoutPanel(opp);
     }
 
     function cancelTargetedSteal() {
@@ -1926,37 +2071,52 @@
       document.getElementById("targetedStealPicker").classList.add("hidden");
     }
 
-    function openTargetedStealPicker(stealSlotId, opp) {
-      const oppItems = opp?.items || [];
-      const oppUsed = opp?.usedItems || {};
-      const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
-      const pool = unusedOpp.length > 0 ? unusedOpp : oppItems;
-
-      if (pool.length === 0) {
-        executeStealItem(stealSlotId, null, true);
-        return;
-      }
-
+    function openStealPicker(stealSlotId, opp) {
       pendingStealSlotId = stealSlotId;
       const picker = document.getElementById("targetedStealPicker");
       const list = document.getElementById("stealTargetButtons");
       list.innerHTML = "";
 
-      pool.forEach((targetSlot) => {
-        const itemDef = ITEMS[targetSlot.itemId];
-        const labelText = itemDef ? itemDef.name : targetSlot.itemId;
-        const btn = document.createElement("button");
-        btn.className = "btn-sm btn-primary";
-        btn.style.textAlign = "left";
-        btn.textContent = `🎯 ${labelText} を奪う`;
-        btn.onclick = () => executeStealItem(stealSlotId, targetSlot.slotId, true);
-        list.appendChild(btn);
-      });
+      const oppItems = opp?.items || [];
+      const oppUsed = opp?.usedItems || {};
+      const revealedItems = oppItems.filter(it => revealedOppSlotIds.includes(it.slotId));
+
+      if (revealedItems.length > 0) {
+        revealedItems.forEach((targetSlot) => {
+          const itemDef = ITEMS[targetSlot.itemId];
+          const labelText = itemDef ? itemDef.short : targetSlot.itemId;
+          const isUsed = !!oppUsed[targetSlot.slotId];
+          const btn = document.createElement("button");
+          btn.className = "btn-sm btn-primary";
+          btn.style.textAlign = "left";
+          btn.disabled = isUsed;
+          btn.textContent = isUsed
+            ? `🔒 ${labelText}（相手使用済のため奪えません）`
+            : `🎯 開示済み【${labelText}】を指定して奪う`;
+          btn.onclick = () => executeStealItem(stealSlotId, targetSlot.slotId, "targeted");
+          list.appendChild(btn);
+        });
+      } else {
+        const infoDiv = document.createElement("div");
+        infoDiv.style.fontSize = "0.78rem";
+        infoDiv.style.color = "var(--muted)";
+        infoDiv.textContent = "※ まだ虫眼鏡で開示済みの相手アイテムはありません。";
+        list.appendChild(infoDiv);
+      }
+
+      // それ以外が良い場合も選べる「ランダムに奪う」ボタン
+      const randomBtn = document.createElement("button");
+      randomBtn.className = "btn-sm btn-info";
+      randomBtn.style.textAlign = "left";
+      randomBtn.textContent = "🎲 それ以外／ランダムに奪う";
+      randomBtn.onclick = () => executeStealItem(stealSlotId, null, "random");
+      list.appendChild(randomBtn);
 
       picker.classList.remove("hidden");
     }
 
-    async function executeStealItem(stealSlotId, chosenTargetSlotId, isTargetedByMagnifier) {
+    // 奪取保護仕様：自分のアイテムは相手から奪われない（相手アイテムのみ奪取可能）
+    async function executeStealItem(stealSlotId, chosenTargetSlotId, mode) {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       const data = latestRoomData;
       const me = data[myRoleKey];
@@ -1973,30 +2133,29 @@
       let bannerMsg = `${me.name} が【${ITEMS.steal_item.short}】を使用！`;
 
       const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
-      const pool = unusedOpp.length > 0 ? unusedOpp : oppItems;
-
       let pick = null;
-      if (pool.length > 0) {
-        if (isTargetedByMagnifier && chosenTargetSlotId) {
-          pick = pool.find(it => it.slotId === chosenTargetSlotId) || pool[0];
-        } else {
-          pick = pool[Math.floor(Math.random() * pool.length)];
-        }
+
+      if (mode === "targeted" && chosenTargetSlotId) {
+        pick = unusedOpp.find(it => it.slotId === chosenTargetSlotId) || null;
+      } else if (unusedOpp.length > 0) {
+        pick = unusedOpp[Math.floor(Math.random() * unusedOpp.length)];
       }
 
       if (!pick) {
-        bannerMsg += "（相手が奪えるアイテムを持っていませんでした）";
+        bannerMsg += "（奪える未使用アイテムがありませんでした）";
       } else {
         oppItems = oppItems.filter(it => it.slotId !== pick.slotId);
         delete oppUsed[pick.slotId];
+        revealedOppSlotIds = revealedOppSlotIds.filter(id => id !== pick.slotId);
+
         const stolenSlot = {
           slotId: `stolen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           itemId: pick.itemId
         };
         myItems.push(stolenSlot);
         const stolenName = ITEMS[pick.itemId]?.short || pick.itemId;
-        bannerMsg += isTargetedByMagnifier
-          ? `（🔍虫眼鏡効果で【${stolenName}】を指定奪取！）`
+        bannerMsg += mode === "targeted"
+          ? `（開示済み【${stolenName}】を指定奪取！）`
           : `（${opp.name} から【${stolenName}】をランダム奪取！）`;
       }
 
@@ -2033,15 +2192,14 @@
       const used = { ...(me.usedItems || {}) };
       if (used[slotId]) return;
 
-      const myBuffs = normalizeBuffs(me.buffs);
-
-      // 「敵アイテム奪取」は、そのターンに虫眼鏡を使用した場合のみ奪う相手アイテムを指定可能
-      if (itemId === "steal_item" && myBuffs.usedMagnifierThisRound) {
-        openTargetedStealPicker(slotId, opp);
+      // 「敵アイテム奪取」は開示済み選択・ランダム選択のピッカーを開く
+      if (itemId === "steal_item") {
+        openStealPicker(slotId, opp);
         return;
       }
 
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+      const myBuffs = normalizeBuffs(me.buffs);
       const oppBuffs = normalizeBuffs(opp.buffs);
 
       let newHp = me.hp;
@@ -2137,11 +2295,6 @@
           bannerMsg += "（次のロール65%でピンゾロ！ただし被ダメージ3倍！）";
           break;
         }
-
-        case "steal_item": {
-          await executeStealItem(slotId, null, false);
-          return;
-        }
       }
 
       used[slotId] = true;
@@ -2170,15 +2323,48 @@
       await pushLog(currentRoomCode, bannerMsg);
     }
 
-    function renderScoutBox() {
-      const box = document.getElementById("scoutResultBox");
-      if (!box) return;
-      if (lastScoutText && !isSpectator()) {
-        box.textContent = lastScoutText;
-        box.classList.remove("hidden");
-      } else {
-        box.classList.add("hidden");
+    function renderScoutPanel(opp) {
+      const panel = document.getElementById("scoutPanel");
+      const list = document.getElementById("scoutCardsList");
+      const badge = document.getElementById("scoutProgressBadge");
+      if (!panel || !list || !badge) return;
+
+      if (isSpectator() || !opp || revealedOppSlotIds.length === 0) {
+        panel.classList.add("hidden");
+        return;
       }
+
+      const oppItems = opp.items || [];
+      const oppUsed = opp.usedItems || {};
+      const validRevealedIds = revealedOppSlotIds.filter(id => oppItems.some(it => it.slotId === id));
+      revealedOppSlotIds = validRevealedIds;
+
+      badge.textContent = `${validRevealedIds.length}/${oppItems.length} 開示`;
+      list.innerHTML = "";
+
+      oppItems.forEach((slotObj, idx) => {
+        const isRevealed = validRevealedIds.includes(slotObj.slotId);
+        const card = document.createElement("div");
+        if (isRevealed) {
+          const itemDef = ITEMS[slotObj.itemId];
+          const itemName = itemDef ? itemDef.short : slotObj.itemId;
+          const isUsed = !!oppUsed[slotObj.slotId];
+          card.className = "scout-card revealed";
+          card.innerHTML = `
+            <div><strong>🔍 ${escapeHtml(itemName)}</strong></div>
+            <span class="scout-status-pill ${isUsed ? "pill-used" : "pill-unused"}">${isUsed ? "使用済" : "未使用"}</span>
+          `;
+        } else {
+          card.className = "scout-card hidden-slot";
+          card.innerHTML = `
+            <div>枠 #${idx + 1}：？？？</div>
+            <span class="scout-status-pill pill-used">未開示</span>
+          `;
+        }
+        list.appendChild(card);
+      });
+
+      panel.classList.remove("hidden");
     }
 
     // ==========================================
@@ -2497,7 +2683,7 @@
       });
       selectedPrepItems = [];
       myRollAttemptCount = 0;
-      lastScoutText = "";
+      revealedOppSlotIds = [];
       specialMenuOpen = false;
       pendingStealSlotId = null;
       lastShownFxId = null;
@@ -2612,6 +2798,7 @@
       document.getElementById("rollCountInfo").textContent =
         data.phase === "roll" ? `残り振り直し回数: ${data.rollsLeft} 回` : "ラウンド開始前の同時構え選択";
 
+      const phasePill = document.getElementById("phasePill");
       const stanceCtrl = document.getElementById("stanceControls");
       const stanceButtonsRow = document.getElementById("stanceButtonsRow");
       const stanceWaitingText = document.getElementById("stanceWaitingText");
@@ -2628,6 +2815,7 @@
       const turnPlayerObj = data[data.turnPlayer];
 
       if (data.status === "finished") {
+        phasePill.textContent = "🏁 決着";
         const winName = data[data.winner]?.name || "勝者";
         document.getElementById("turnPrompt").textContent = "ゲーム終了！";
         document.getElementById("subPrompt").textContent = `${winName} の勝利です`;
@@ -2635,7 +2823,8 @@
         overCtrl.classList.remove("hidden");
         document.getElementById("rematchBtn").classList.toggle("hidden", isSpectator());
       } else if (data.phase === "stance") {
-        document.getElementById("turnPrompt").textContent = "⚔️🛡️ ラウンド開始前の構え選択";
+        phasePill.textContent = "⚔️🛡️ 構えフェーズ";
+        document.getElementById("turnPrompt").textContent = "ラウンド開始前の構え選択";
         const p1Done = !!data.p1?.stance;
         const p2Done = !!data.p2?.stance;
         document.getElementById("subPrompt").textContent =
@@ -2657,6 +2846,7 @@
       } else {
         const isMyTurn = !isSpectator() && (data.turnPlayer === myRoleKey);
         const orderLabel = data.firstPlayer === data.turnPlayer ? "先行" : "後行";
+        phasePill.textContent = `🎲 ロールフェーズ（${orderLabel}）`;
         document.getElementById("turnPrompt").textContent =
           isMyTurn ? `🔥 あなたのロールです（${orderLabel}）！` : `⏳ ${turnPlayerObj?.name || "-"} のロール中（${orderLabel}）`;
 
@@ -2695,8 +2885,9 @@
           const btn = document.createElement("button");
           btn.className = "battle-item-btn" + (isUsed ? " used" : "");
           btn.disabled = isUsed || data.status !== "battle";
-          const extraBadge = (item.id === "steal_item" && myBuffs.usedMagnifierThisRound && !isUsed)
-            ? `<span style="font-size:0.62rem;color:#fde047;">指定可</span>`
+          const hasRevealedOpp = (opp?.items || []).some(it => revealedOppSlotIds.includes(it.slotId));
+          const extraBadge = (item.id === "steal_item" && hasRevealedOpp && !isUsed)
+            ? `<span style="font-size:0.62rem;color:#fde047;">開示選択可</span>`
             : `<span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
           btn.innerHTML = `<span>${item.short}</span>${extraBadge}`;
           btn.onclick = () => useItem(slotObj.slotId);
@@ -2711,14 +2902,14 @@
 
         if (pendingStealSlotId) {
           const stillHasSteal = myItems.some(it => it.slotId === pendingStealSlotId && !usedMap[it.slotId]);
-          if (!stillHasSteal || !myBuffs.usedMagnifierThisRound || !opp) {
+          if (!stillHasSteal || !opp) {
             cancelTargetedSteal();
           } else {
-            openTargetedStealPicker(pendingStealSlotId, opp);
+            openStealPicker(pendingStealSlotId, opp);
           }
         }
 
-        renderScoutBox();
+        renderScoutPanel(opp);
       }
 
       const logBox = document.getElementById("battleLog");
