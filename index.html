@@ -227,6 +227,43 @@
       margin-top: 8px;
     }
 
+    /* 役職（クラス）選択カード */
+    .job-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .job-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #0b1120;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+
+    .job-option.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .job-title {
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #f8fafc;
+    }
+
+    .job-desc {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
     /* 画面を横切る野次（弾幕レイヤー） */
     #yajiStage {
       position: fixed;
@@ -426,8 +463,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       gap: 4px;
+    }
+
+    .player-job-line {
+      font-size: 0.72rem;
+      color: #7dd3fc;
+      font-weight: 800;
+      margin-bottom: 5px;
     }
 
     .badge {
@@ -485,6 +529,12 @@
       background: rgba(239, 68, 68, 0.2);
       border-color: rgba(239, 68, 68, 0.7);
       color: #fca5a5;
+    }
+
+    .buff-tag.shield {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #bae6fd;
     }
 
     /* サイコロ表示 */
@@ -556,7 +606,7 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 8px;
-      max-height: 360px;
+      max-height: 310px;
       overflow-y: auto;
       padding-right: 2px;
     }
@@ -873,7 +923,7 @@
     <div id="tutorialBannerCard" class="tutorial-banner-card">
       <div>
         <div style="font-size:0.88rem; font-weight:800; color:#6ee7b7;">AIと戦いながら学ぶ実践チュートリアル</div>
-        <div style="font-size:0.76rem; color:#cbd5e1;">構え・役・奪取保護・虫眼鏡をAI戦の中で順番に体験できます。</div>
+        <div style="font-size:0.76rem; color:#cbd5e1;">構え・役職・アイテム・虫眼鏡をAI戦の中で順番に体験できます。</div>
       </div>
       <button class="btn-sm btn-success" style="flex:0 0 auto;" onclick="startTutorialBattle()">戦って学ぶ</button>
     </div>
@@ -939,7 +989,7 @@
       <!-- ③ AIと対戦パネル（弱・中・強選択可能） -->
       <div id="aiMatchPanel" class="hidden">
         <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
-          通信不要で1人でも遊べるAI対戦です。AIの強さを選んでアイテム準備へ進みます。
+          通信不要で1人でも遊べるAI対戦です。AIの強さを選んで役職・アイテム準備へ進みます。
         </p>
 
         <div style="font-size:0.84rem; font-weight:800; margin-bottom:6px; color:#fde68a;">
@@ -951,7 +1001,7 @@
           <button id="aiDiffHardBtn" class="ai-diff-btn" onclick="selectAiDifficulty('hard')">🔥 強</button>
         </div>
         <div id="aiDiffDesc" style="font-size:0.78rem; color:#cbd5e1; margin-bottom:12px; background:#0b1120; padding:8px 10px; border-radius:10px; border:1px solid var(--border);">
-          ⚔️ 中：HPや戦況に応じて回復・防御・攻めを使い分けるバランス型AIです。
+          ⚔️ 中：HPや戦況に応じて回復・奪取・虫眼鏡・攻め守りを使い分けるバランス型AIです。
         </div>
 
         <button class="btn-success" style="width:100%; font-size:1.05rem; padding:13px;" onclick="startAiSession()">
@@ -960,7 +1010,7 @@
       </div>
     </section>
 
-    <!-- 画面2: 準備フェーズ（アイテム3つ選択・準備完了） -->
+    <!-- 画面2: 準備フェーズ（役職1つ + アイテム3つ選択・準備完了） -->
     <section id="prepSection" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">ルーム: <span id="prepRoomCode" style="letter-spacing:3px; color:#fff;">----</span></h2>
@@ -973,9 +1023,12 @@
       </div>
 
       <div id="prepPlayerControls">
-        <h2>持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
+        <h2>① 役職を1つ選択</h2>
+        <div id="jobSelectList" class="job-grid"></div>
+
+        <h2>② 持ち込みアイテムを3つ選択 (<span id="selectedCount">0</span>/3)</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
-          ※「HP8回復」は最大2回まで選択可能。「敵アイテム奪取」は相手から奪われず、虫眼鏡で開示済みの相手アイテムを指定奪取するかランダム奪取を選べます。
+          ※「HP8回復」は最大2個まで、「敵アイテム奪取」は最大1個まで選択可能（奪取は基本完全ランダム、闇商人のみ開示済み指定選択可）。
         </p>
         <div id="itemSelectList" class="item-grid"></div>
 
@@ -1025,6 +1078,7 @@
             <span id="leftBattleName">P1</span>
             <span id="leftTurnOrder" class="badge">-</span>
           </div>
+          <div id="leftJobLine" class="player-job-line">役職: -</div>
           <div class="hp-bar-wrap"><div id="leftHpBar" class="hp-bar" style="width:100%;"></div></div>
           <div class="hp-text">HP: <span id="leftHp">20</span> / 20</div>
           <div id="leftBuffs" class="buff-tags"></div>
@@ -1035,6 +1089,7 @@
             <span id="rightBattleName">P2</span>
             <span id="rightTurnOrder" class="badge">-</span>
           </div>
+          <div id="rightJobLine" class="player-job-line">役職: -</div>
           <div class="hp-bar-wrap"><div id="rightHpBar" class="hp-bar" style="width:100%;"></div></div>
           <div class="hp-text">HP: <span id="rightHp">20</span> / 20</div>
           <div id="rightBuffs" class="buff-tags"></div>
@@ -1081,7 +1136,7 @@
         <div id="gameOverControls" class="hidden" style="text-align:center;">
           <h2 id="winnerText" style="font-size:1.3rem; margin-bottom:10px; justify-content:center;">決着！</h2>
           <button id="rematchBtn" class="btn-success" style="width:100%;" onclick="rematchReset()">
-            もう一度アイテムを選んで再戦する
+            もう一度役職・アイテムを選んで再戦する
           </button>
         </div>
 
@@ -1090,39 +1145,42 @@
         </div>
 
         <div id="myItemsPanel" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
-          <div style="font-size:0.82rem; color:var(--muted); font-weight:800;">
-            所持アイテム（タップで使用・各1回まで）
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:0.82rem; color:var(--muted); font-weight:800;">
+              所持アイテム（通常アイテムは1R 2回まで）
+            </span>
+            <span id="normalItemLimitBadge" class="badge badge-first">通常 0/2回</span>
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 敵アイテム奪取：開示済み選択 & ランダム奪取ピッカー -->
+          <!-- 闇商人専用：敵アイテム奪取の指定奪取ピッカー -->
           <div id="targetedStealPicker" class="steal-picker hidden">
             <div style="font-size:0.84rem; font-weight:900; color:#fde047;">
-              🎯 敵アイテム奪取の奪い方を選択
+              🕵️ 闇商人スキル：敵アイテム奪取の奪い方を選択
             </div>
             <div style="font-size:0.75rem; color:#e2e8f0; margin-top:2px;">
-              虫眼鏡で開示済みのアイテムを指定して奪うか、ランダムで1つ奪えます。
+              開示済みの相手アイテムを指定して奪うか、ランダムで1つ奪えます。
             </div>
             <div id="stealTargetButtons" class="steal-target-list"></div>
             <button class="btn-sm" style="width:100%; margin-top:8px;" onclick="cancelTargetedSteal()">キャンセル</button>
           </div>
 
-          <!-- 特別ボタン（1ターン各1回まで・被ダメ均一2倍） -->
+          <!-- 特別ボタン（1ターン各1回まで・被ダメ均一2倍※闇商人は1.5倍・通常回数制限の対象外） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
-              ⭐ 特別アイテム（1回につき1種開示 / 被ダメ2倍）
+              ⭐ 特別アイテム（虫眼鏡・ハサミ / 通常回数外）
             </button>
 
             <div id="specialChoiceMenu" class="special-menu hidden">
-              <div class="special-menu-note">
-                ⚠️ 各1回/ラウンド。使用するとそのラウンドの被ダメージは均一2倍になります！
+              <div id="specialMenuNote" class="special-menu-note">
+                ⚠️ 各1回/ラウンド（通常2回制限外）。使用するとそのラウンドの被ダメージは均一2倍になります！
               </div>
               <div class="row">
                 <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
-                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">相手アイテム1種開示/被2倍</span>
+                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">敵アイテム全表示</span>
                 </button>
                 <button id="specialScissorsBtn" class="btn-sm btn-danger" onclick="useSpecialChoice('tail_scissors')">
-                  ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-5→ランダム獲得/被2倍</span>
+                  ✂️ しっぽ切りハサミ<br><span id="scissorsSubText" style="font-size:0.65rem;">HP-5→ランダム獲得</span>
                 </button>
               </div>
             </div>
@@ -1132,7 +1190,7 @@
           <div id="scoutPanel" class="scout-panel hidden">
             <div class="scout-header">
               <span>🔍 虫眼鏡 鑑定カード</span>
-              <span id="scoutProgressBadge" class="badge badge-second">0/0 開示</span>
+              <span id="scoutProgressBadge" class="badge badge-second">0/0 全表示</span>
             </div>
             <div id="scoutCardsList" class="scout-cards"></div>
           </div>
@@ -1172,12 +1230,22 @@
           <li>お互い <strong>HP20</strong> からスタートし、相手のHPを <strong>0</strong> にしたら勝ちです。</li>
           <li>毎ラウンド、<strong>先行・後行</strong>が交互に入れ替わります（1R目はルーム作成者またはプレイヤーが先行）。</li>
           <li>まず両者が同時に <strong>「⚔️ 攻め」か「🛡️ 守り」</strong> を選び、その後 <strong>先行 → 後行</strong> の順でサイコロを振ります。</li>
-          <li>役なし（目なし）が出たときは、残り振り直し回数の範囲で振り直せます。</li>
         </ul>
       </div>
 
       <div class="rule-box">
-        <h3>2. 役の種類と基本ダメージ</h3>
+        <h3>2. 5つの役職（クラス）とアイテムシナジー</h3>
+        <ul>
+          <li><strong>⚔️ アタッカー</strong>：1回目のロール（振り直しなし）で役を出して勝つと与ダメージ<strong>+2</strong>。さらに「振り直し+2回」使用後のロールは基本ダメージ<strong>+1</strong>。</li>
+          <li><strong>🛡️ タンク</strong>：「守り」を選んだラウンドは被ダメージ<strong>-1（最低1）</strong>。さらにアイテムを使ったラウンドに「守り」で反撃に成功すると<strong>反撃ダメージが半減せず等倍</strong>。</li>
+          <li><strong>🧪 調合師</strong>：回復・吸収系（HP8回復・HP4吸収）の回復量<strong>+2</strong>。HP20を超えて回復した超過分は<strong>バリア（最大+3）</strong>に変換。</li>
+          <li><strong>🎲 いかさま師</strong>：ダイス操作系（確率ジゴロ・偶数/奇数・ピン65%）を使ったラウンドの基本ダメージ<strong>+1</strong>。強制ヒフミの成功率が<strong>50% → 70%</strong>に上昇。</li>
+          <li><strong>🕵️ 闇商人</strong>：特別アイテムの被ダメが<strong>2倍 → 1.5倍（切り捨て）</strong>に軽減＆ハサミのHP消費が<strong>5 → 3</strong>に軽減。さらに<strong>「敵アイテム奪取」で開示済みアイテムを指定奪取可能</strong>。</li>
+        </ul>
+      </div>
+
+      <div class="rule-box">
+        <h3>3. 役の種類と基本ダメージ</h3>
         <ul>
           <li><strong>ピンゾロ（1-1-1）</strong>：基本ダメージ <strong>5</strong>（最強）</li>
           <li><strong>アラシ（同じ数字3つ：222〜666）</strong>：基本ダメージ <strong>3</strong></li>
@@ -1189,20 +1257,11 @@
       </div>
 
       <div class="rule-box">
-        <h3>3. 「攻め」と「守り」の違い</h3>
+        <h3>4. アイテム・奪取・虫眼鏡の仕様</h3>
         <ul>
-          <li><strong>先行が勝ったとき（攻撃）</strong>：基本ダメージ ×（先行「攻め」なら <strong>2倍</strong>）× 攻撃力倍率。</li>
-          <li><strong>後攻が勝ったとき（反撃）</strong>：後攻「攻め」なら基本ダメージ分を反撃、「守り」なら基本ダメージの<strong>半分（切り捨て）</strong>を反撃。</li>
-        </ul>
-      </div>
-
-      <div class="rule-box">
-        <h3>4. アイテム・奪取保護・虫眼鏡の仕様</h3>
-        <ul>
-          <li><strong>奪取保護</strong>：相手から「敵アイテム奪取」を使われても、<strong>自分のアイテムは奪われません</strong>。</li>
-          <li><strong>自分が「敵アイテム奪取」を使うとき</strong>：虫眼鏡で<strong>開示済みの相手アイテムを指定して奪う</strong>ことも、<strong>それ以外（ランダム）で1つ奪う</strong>こともできます。</li>
-          <li><strong>🔍 虫眼鏡（特別アイテム）</strong>：使うたびに相手の未開示アイテムを <strong>1種類ずつ</strong> 開示します。攻撃力バフはなく、使用ラウンドの被ダメージは<strong>均一2倍</strong>になります。</li>
-          <li><strong>✂️ しっぽ切りハサミ（特別アイテム）</strong>：自分のHPを5減らしてランダムなアイテムを1つ獲得します。使用ラウンドの被ダメージは<strong>均一2倍</strong>になります。</li>
+          <li><strong>通常アイテムの使用回数制限</strong>：1ラウンドにつき<strong>最大2回まで</strong>（特別アイテムは対象外）。</li>
+          <li><strong>敵アイテム奪取</strong>：持ち込み上限<strong>最大1個</strong>。基本は<strong>完全ランダム</strong>で1つ奪い、<strong>闇商人のみ</strong>虫眼鏡で開示済みのアイテムを指定して奪えます。相手からは奪われません（奪取保護）。</li>
+          <li><strong>🔍 虫眼鏡（特別アイテム）</strong>：使うと相手の所持アイテムを<strong>すべて表示</strong>します。</li>
         </ul>
       </div>
 
@@ -1300,7 +1359,7 @@
 
   <script>
     // ==========================================
-    // 1. Firebase 初期設定
+    // 1. Firebase 初期設定 & 定数・役職・アイテム定義
     // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyA075qgcAL8d5R_0t9yHwqExhQVA7Z4UCY",
@@ -1321,6 +1380,36 @@
     const TUTORIAL_DONE_KEY = "tintiro_tutorial_completed_v1";
     const SOUND_MUTE_KEY = "tintiro_sound_muted_v1";
     const MAX_HP = 20;
+    const MAX_NORMAL_ITEMS_PER_ROUND = 2;
+
+    // 5つの役職（クラス）定義
+    const JOBS = {
+      attacker: {
+        id: "attacker",
+        name: "⚔️ アタッカー",
+        desc: "1投目(振直なし)で勝つと与ダメ+2。「振り直し+2回」使用後のロールは基本ダメ+1。"
+      },
+      tank: {
+        id: "tank",
+        name: "🛡️ タンク",
+        desc: "「守り」選択ラウンドは被ダメ-1(最低1)。アイテム使用ラウンドに「守り」反撃成功で反撃ダメ等倍。"
+      },
+      alchemist: {
+        id: "alchemist",
+        name: "🧪 調合師",
+        desc: "回復・吸収の回復量+2。HP20を超えた超過分はバリア(最大+3)に変換。"
+      },
+      trickster: {
+        id: "trickster",
+        name: "🎲 いかさま師",
+        desc: "ダイス操作系アイテム使用ラウンドの基本ダメ+1。強制ヒフミの成功率が50%→70%に上昇。"
+      },
+      merchant: {
+        id: "merchant",
+        name: "🕵️ 闇商人",
+        desc: "特別アイテムの被ダメ2倍→1.5倍＆ハサミ消費HP5→3に軽減。敵アイテム奪取で指定奪取が可能。"
+      }
+    };
 
     // 準備画面で選ぶ通常アイテム定義
     const ITEMS = {
@@ -1333,24 +1422,24 @@
       },
       force_hifumi: {
         id: "force_hifumi",
-        name: "② 強制ヒフミ（相手に付与）",
+        name: "② 強制ヒフミ50%（相手に付与）",
         short: "相手へ強制ヒフミ",
         maxSelect: 3,
-        desc: "相手の次のロール出目を強制的に1・2・3にする"
+        desc: "相手の次のロール出目が50%（いかさま師なら70%）の確率で1・2・3になる"
       },
       heal_8: {
         id: "heal_8",
         name: "③ HP8回復（最大2個選択可）",
         short: "HP8回復",
         maxSelect: 2,
-        desc: "即座に自分のHPを8回復する（最大HP20・2つまで選択可）"
+        desc: "即座に自分のHPを8回復する（調合師なら+10＆超過分バリア）"
       },
       drain_4: {
         id: "drain_4",
         name: "④ HP4吸収",
         short: "HP4吸収",
         maxSelect: 3,
-        desc: "相手のHPを4減らし、自分のHPを4回復する"
+        desc: "相手のHPを4減らし、自分のHPを4回復する（調合師なら+6＆超過分バリア）"
       },
       nullify_dmg: {
         id: "nullify_dmg",
@@ -1385,7 +1474,7 @@
         name: "⑨ 振り直し+2回",
         short: "振直+2回",
         maxSelect: 3,
-        desc: "自分のロール中に残り振り直し回数を+2回追加する"
+        desc: "自分のロール中に残り振り直し回数を+2回追加する（アタッカーなら基本ダメ+1付与）"
       },
       pin_risk_3x: {
         id: "pin_risk_3x",
@@ -1396,10 +1485,10 @@
       },
       steal_item: {
         id: "steal_item",
-        name: "⑪ 敵アイテム奪取（開示選択 / ランダム可・奪取保護）",
+        name: "⑪ 敵アイテム奪取（最大1個選択可）",
         short: "敵アイテム奪取",
-        maxSelect: 3,
-        desc: "虫眼鏡で開示済みの相手アイテムを指定奪取するか、それ以外（ランダム）で1つ奪う。相手からは奪われない。"
+        maxSelect: 1,
+        desc: "最大1個まで選択可。基本は完全ランダムで1つ奪う（闇商人のみ開示済み指定選択可）。"
       }
     };
 
@@ -1408,13 +1497,13 @@
         id: "magnifier",
         name: "虫眼鏡",
         short: "虫眼鏡",
-        desc: "相手アイテム1種開示 / 被ダメ均一2倍"
+        desc: "敵アイテム全表示 / 被ダメ均一2倍(闇商人1.5倍)"
       },
       tail_scissors: {
         id: "tail_scissors",
         name: "しっぽ切りハサミ",
         short: "しっぽ切りハサミ",
-        desc: "HP5消費でランダムアイテム1つ獲得 / 被ダメ均一2倍"
+        desc: "HP5(闇商人3)消費でランダムアイテム獲得 / 被ダメ均一2倍(闇商人1.5倍)"
       }
     };
 
@@ -1422,22 +1511,22 @@
       {
         step: "🎓 AI実践チュートリアル 1/4",
         title: "STEP 1：光っている「⚔️ 攻め」か「🛡️ 守り」を押そう！",
-        body: "お互いHP20でスタートします。ラウンド開始前に構えを決めると、自動で次へ進みます。"
+        body: "お互いHP20＆役職付きでスタートします。ラウンド開始前に構えを決めると、自動で次へ進みます。"
       },
       {
         step: "🎓 AI実践チュートリアル 2/4",
         title: "STEP 2：光っている「🎲 サイコロを振る」を押そう！",
-        body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、ヒフミ(1-2-3)は即負け＆被ダメ2倍です。"
+        body: "アタッカーは1投目で勝つと与ダメ+2！ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強いです。"
       },
       {
         step: "🎓 AI実践チュートリアル 3/4",
-        title: "STEP 3：持ち込みアイテム＆奪取保護を体験しよう！",
-        body: "相手から奪取されても自分のアイテムは奪われません。手持ちアイテムをタップして効果を試してみましょう！"
+        title: "STEP 3：役職とアイテムのシナジーを使おう！",
+        body: "通常アイテムは1R 2回まで。敵アイテム奪取は基本完全ランダムで、闇商人のみ開示済み指定奪取ができます。"
       },
       {
         step: "🎓 AI実践チュートリアル 4/4",
-        title: "STEP 4：「⭐ 特別アイテム」を使ってAIを倒そう！",
-        body: "虫眼鏡は1回につき相手アイテムを1種開示します。特別アイテムを使うとそのラウンドの被ダメは均一2倍になります！"
+        title: "STEP 4：「⭐ 特別アイテム」で敵アイテムを全表示しよう！",
+        body: "虫眼鏡で敵のアイテムを全表示できます。闇商人なら特別アイテムの被ダメ倍率も1.5倍に軽減されます！"
       }
     ];
 
@@ -1452,6 +1541,7 @@
     let isSearchingRandom = false;
     let roomEnteredAt = 0;
     let latestRoomData = null;
+    let selectedPrepJob = "attacker";
     let selectedPrepItems = [];
     let myRollAttemptCount = 0;
     let revealedOppSlotIds = [];
@@ -1599,9 +1689,15 @@
         specialTakenDouble: false,
         usedMagnifierThisRound: false,
         usedScissorsThisRound: false,
+        normalItemsUsedThisRound: 0,
+        usedAnyItemThisRound: false,
+        attackerExtraRollBonus: false,
+        tricksterDiceBonusThisRound: false,
+        shieldHp: 0,
         nullifyDmg: false,
         probShigoroLeft: 0,
         forceHifumiNext: false,
+        forceHifumiChance: 0.5,
         nextParity: null,
         pinRisk3xNext: false
       }, rawBuffs || {});
@@ -1843,6 +1939,7 @@
       const myBuffs = normalizeBuffs(latestRoomData[myRoleKey]?.buffs);
       myBuffs.usedMagnifierThisRound = false;
       myBuffs.usedScissorsThisRound = false;
+      myBuffs.normalItemsUsedThisRound = 0;
 
       if (isLocalSession()) {
         latestRoomData[myRoleKey].usedItems = {};
@@ -1901,22 +1998,32 @@
       }
     }
 
-    function buildAiItemsByDifficulty(diff) {
-      const poolByDiff = {
-        easy: ["heal_8", "even_dice", "odd_dice", "prob_shigoro", "extra_rolls", "steal_item"],
-        normal: ["heal_8", "drain_4", "nullify_dmg", "prob_shigoro", "force_hifumi", "double_atk", "steal_item"],
-        hard: ["heal_8", "drain_4", "nullify_dmg", "force_hifumi", "double_atk", "prob_shigoro", "steal_item"]
+    function buildAiLoadoutByDifficulty(diff) {
+      const jobKeys = Object.keys(JOBS);
+      const jobId = jobKeys[Math.floor(Math.random() * jobKeys.length)];
+
+      const poolByJob = {
+        attacker: ["extra_rolls", "double_atk", "prob_shigoro", "heal_8", "steal_item"],
+        tank: ["heal_8", "drain_4", "nullify_dmg", "steal_item", "odd_dice"],
+        alchemist: ["heal_8", "drain_4", "nullify_dmg", "prob_shigoro", "steal_item"],
+        trickster: ["prob_shigoro", "force_hifumi", "even_dice", "odd_dice", "pin_risk_3x"],
+        merchant: ["steal_item", "heal_8", "drain_4", "nullify_dmg", "double_atk"]
       };
-      const pool = poolByDiff[diff] || poolByDiff.normal;
+      const pool = poolByJob[jobId] || ["heal_8", "drain_4", "nullify_dmg"];
       const chosen = [];
+      let stealCount = 0;
       for (let i = 0; i < 3; i++) {
-        const id = pool[Math.floor(Math.random() * pool.length)];
+        let id = pool[Math.floor(Math.random() * pool.length)];
+        if (id === "steal_item" && stealCount >= 1) {
+          id = "heal_8";
+        }
+        if (id === "steal_item") stealCount += 1;
         chosen.push({
           slotId: `ai_slot_${i}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           itemId: id
         });
       }
-      return chosen;
+      return { jobId, items: chosen };
     }
 
     function startAiSession() {
@@ -1924,6 +2031,7 @@
       localMode = "ai";
       myRoleKey = "p1";
       currentRoomCode = `AI-${aiDifficulty.toUpperCase()}`;
+      selectedPrepJob = "attacker";
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       revealedOppSlotIds = [];
@@ -1931,11 +2039,14 @@
       pendingStealSlotId = null;
       lastShownFxId = null;
       tutorialGuideIndex = 0;
+      renderJobSelector();
       renderItemSelector();
 
       const diffLabel = aiDifficulty === "easy" ? "AI（弱）" : aiDifficulty === "hard" ? "AI（強）" : "AI（中）";
+      const aiLoadout = buildAiLoadoutByDifficulty(aiDifficulty);
       const aiPlayer = createPlayerState("ai_bot", diffLabel);
-      aiPlayer.items = buildAiItemsByDifficulty(aiDifficulty);
+      aiPlayer.job = aiLoadout.jobId;
+      aiPlayer.items = aiLoadout.items;
       aiPlayer.ready = true;
 
       latestRoomData = {
@@ -1946,12 +2057,12 @@
         phase: "stance",
         rollsLeft: 3,
         dice: [1, 1, 1],
-        lastBanner: `${diffLabel} との対戦準備中です。アイテムを3つ選んで「準備完了にする」を押してください。`,
+        lastBanner: `${diffLabel} との対戦準備中です。役職1つとアイテム3つを選んでください。`,
         lastFx: null,
         winner: null,
         p1: createPlayerState(currentUser?.uid || "local_user", getPlayerName()),
         p2: aiPlayer,
-        logs: [`${diffLabel} モードを選択しました。アイテムを3つ選んでください。`]
+        logs: [`${diffLabel} モードを選択しました。役職とアイテムを選んでください。`]
       };
 
       playTone(523, 0.1, "triangle");
@@ -1959,7 +2070,6 @@
     }
 
     function startTutorialBattle() {
-      // 1回でもチュートリアルを開始した人は上部の緑バナーを消す
       markTutorialDoneAndHideBanner();
 
       clearAiTimer();
@@ -1967,6 +2077,7 @@
       aiDifficulty = "easy";
       myRoleKey = "p1";
       currentRoomCode = "TUT-AI";
+      selectedPrepJob = "attacker";
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       revealedOppSlotIds = [];
@@ -1975,7 +2086,7 @@
       lastShownFxId = null;
       tutorialGuideIndex = 0;
 
-      const starterIds = ["heal_8", "nullify_dmg", "steal_item"];
+      const starterIds = ["extra_rolls", "heal_8", "steal_item"];
       const myStarterSlots = starterIds.map((itemId, idx) => ({
         slotId: `tut_my_${idx}`,
         itemId
@@ -1987,10 +2098,12 @@
       ];
 
       const p1 = createPlayerState("local_user", getPlayerName());
+      p1.job = "attacker";
       p1.items = myStarterSlots;
       p1.ready = true;
 
       const p2 = createPlayerState("tut_ai_bot", "先生AI（弱）");
+      p2.job = "tank";
       p2.items = aiStarterSlots;
       p2.ready = true;
 
@@ -2052,6 +2165,12 @@
     function chooseAiStance(data) {
       const ai = data.p2;
       if (!ai) return "attack";
+      if (ai.job === "tank") {
+        return Math.random() < 0.72 ? "defend" : "attack";
+      }
+      if (ai.job === "attacker") {
+        return Math.random() < 0.72 ? "attack" : "defend";
+      }
       if (aiDifficulty === "easy") {
         return Math.random() < 0.5 ? "attack" : "defend";
       }
@@ -2076,14 +2195,16 @@
         aiBuffs.usedMagnifierThisRound = true;
         aiBuffs.specialTakenDouble = true;
         ai.buffs = aiBuffs;
-        const msg = `${ai.name} が特別アイテム【虫眼鏡】を使用！（被ダメージ2倍）`;
+        const multLabel = ai.job === "merchant" ? "1.5倍" : "2倍";
+        const msg = `${ai.name} が特別アイテム【虫眼鏡】を使用！（被ダメージ${multLabel}）`;
         data.lastBanner = msg;
         appendLocalLog(msg);
         return true;
       }
 
+      const hpCost = ai.job === "merchant" ? 3 : 5;
       if (!aiBuffs.usedScissorsThisRound && ai.hp >= 14) {
-        ai.hp -= 5;
+        ai.hp -= hpCost;
         const allIds = Object.keys(ITEMS);
         const randomId = allIds[Math.floor(Math.random() * allIds.length)];
         ai.items = [...(ai.items || []), {
@@ -2093,7 +2214,8 @@
         aiBuffs.usedScissorsThisRound = true;
         aiBuffs.specialTakenDouble = true;
         ai.buffs = aiBuffs;
-        const msg = `${ai.name} が特別アイテム【しっぽ切りハサミ】を使用！（HP-5＆アイテム獲得／被ダメージ2倍）`;
+        const multLabel = ai.job === "merchant" ? "1.5倍" : "2倍";
+        const msg = `${ai.name} が特別アイテム【しっぽ切りハサミ】を使用！（HP-${hpCost}＆アイテム獲得／被ダメージ${multLabel}）`;
         data.lastBanner = msg;
         appendLocalLog(msg);
         return true;
@@ -2109,6 +2231,11 @@
 
       if (maybeUseAiSpecialItem(data)) {
         return true;
+      }
+
+      const aiBuffs = normalizeBuffs(ai.buffs);
+      if ((aiBuffs.normalItemsUsedThisRound || 0) >= MAX_NORMAL_ITEMS_PER_ROUND) {
+        return false;
       }
 
       const used = { ...(ai.usedItems || {}) };
@@ -2132,7 +2259,8 @@
           it.itemId === "drain_4" ||
           it.itemId === "prob_shigoro" ||
           it.itemId === "force_hifumi" ||
-          it.itemId === "steal_item"
+          it.itemId === "steal_item" ||
+          it.itemId === "extra_rolls"
         );
       }
       if (!chosen && aiDifficulty === "easy") {
@@ -2142,39 +2270,58 @@
 
       used[chosen.slotId] = true;
       ai.usedItems = used;
-      const aiBuffs = normalizeBuffs(ai.buffs);
+      aiBuffs.normalItemsUsedThisRound = (aiBuffs.normalItemsUsedThisRound || 0) + 1;
+      aiBuffs.usedAnyItemThisRound = true;
       const myBuffs = normalizeBuffs(me.buffs);
-      let msg = `${ai.name} が【${ITEMS[chosen.itemId]?.short || chosen.itemId}】を使用！`;
+      let msg = `${ai.name} が【${ITEMS[chosen.itemId]?.short || chosen.itemId}】を使用！（通常 ${aiBuffs.normalItemsUsedThisRound}/${MAX_NORMAL_ITEMS_PER_ROUND}）`;
 
       if (chosen.itemId === "heal_8") {
-        const before = ai.hp;
-        ai.hp = Math.min(MAX_HP, ai.hp + 8);
-        msg += `（HP ${before} → ${ai.hp} に+8回復！）`;
+        const healAmount = ai.job === "alchemist" ? 10 : 8;
+        const rawTotal = ai.hp + healAmount;
+        const overflow = Math.max(0, rawTotal - MAX_HP);
+        ai.hp = Math.min(MAX_HP, rawTotal);
+        if (ai.job === "alchemist" && overflow > 0) {
+          aiBuffs.shieldHp = Math.min(3, (aiBuffs.shieldHp || 0) + overflow);
+          msg += `（調合師+10回復＆超過バリア+${overflow}！）`;
+        } else {
+          msg += `（HP +${healAmount}回復 → ${ai.hp}！）`;
+        }
       } else if (chosen.itemId === "drain_4") {
-        const absorbed = Math.min(4, me.hp);
+        const healAmount = ai.job === "alchemist" ? 6 : 4;
         me.hp = Math.max(0, me.hp - 4);
-        ai.hp = Math.min(MAX_HP, ai.hp + absorbed);
-        msg += `（${me.name} からHP${absorbed}吸収！）`;
+        const rawTotal = ai.hp + healAmount;
+        const overflow = Math.max(0, rawTotal - MAX_HP);
+        ai.hp = Math.min(MAX_HP, rawTotal);
+        if (ai.job === "alchemist" && overflow > 0) {
+          aiBuffs.shieldHp = Math.min(3, (aiBuffs.shieldHp || 0) + overflow);
+          msg += `（4吸収＆調合師回復+6＆バリア+${overflow}！）`;
+        } else {
+          msg += `（${me.name} から4吸収＆自分+${healAmount}回復！）`;
+        }
       } else if (chosen.itemId === "nullify_dmg") {
         aiBuffs.nullifyDmg = true;
         msg += "（次の被ダメージを1回無効化！）";
       } else if (chosen.itemId === "prob_shigoro") {
         aiBuffs.probShigoroLeft = 2;
+        if (ai.job === "trickster") aiBuffs.tricksterDiceBonusThisRound = true;
         msg += "（2回のロールでシゴロ確率UP！）";
       } else if (chosen.itemId === "force_hifumi") {
         myBuffs.forceHifumiNext = true;
-        msg += `（${me.name} の次の出目を1-2-3に固定！）`;
+        myBuffs.forceHifumiChance = ai.job === "trickster" ? 0.7 : 0.5;
+        msg += `（${me.name} の次の出目が${ai.job === "trickster" ? "70%" : "50%"}で1-2-3に！）`;
       } else if (chosen.itemId === "even_dice") {
         aiBuffs.nextParity = "even";
+        if (ai.job === "trickster") aiBuffs.tricksterDiceBonusThisRound = true;
         msg += "（次の出目が偶数のみ！）";
       } else if (chosen.itemId === "odd_dice") {
         aiBuffs.nextParity = "odd";
+        if (ai.job === "trickster") aiBuffs.tricksterDiceBonusThisRound = true;
         msg += "（次の出目が奇数のみ！）";
       } else if (chosen.itemId === "extra_rolls" && data.turnPlayer === "p2") {
         data.rollsLeft = (data.rollsLeft || 0) + 2;
-        msg += `（残り振り直し+${2}回！）`;
+        if (ai.job === "attacker") aiBuffs.attackerExtraRollBonus = true;
+        msg += `（残り振り直し+2回${ai.job === "attacker" ? "＆アタッカー基本ダメ+1" : ""}！）`;
       } else if (chosen.itemId === "steal_item") {
-        // 奪取保護仕様：自分のアイテムは奪われないため、AI側アイテムを複製して補充する演出
         const randPool = Object.keys(ITEMS).filter(k => k !== "steal_item");
         const gotId = randPool[Math.floor(Math.random() * randPool.length)];
         ai.items = [...(ai.items || []), {
@@ -2255,6 +2402,7 @@
       const { dice, consumedBuffs, note } = generateDiceForPlayer(ai.buffs || {}, attemptNum);
       ai.buffs = consumedBuffs;
       const evalRes = evaluateDice(dice);
+      evalRes.rollAttempt = attemptNum;
       const nextRollsLeft = Math.max(0, (data.rollsLeft || 1) - 1);
 
       data.dice = dice;
@@ -2282,7 +2430,7 @@
       }
     }
 
-    function resolveLocalRound(data) {
+    function calculateRoundCombat(data) {
       const firstKey = data.firstPlayer;
       const secondKey = firstKey === "p1" ? "p2" : "p1";
       const firstP = data[firstKey];
@@ -2319,47 +2467,113 @@
 
       const atkBuffs = normalizeBuffs(atkP.buffs);
       const defBuffs = normalizeBuffs(defP.buffs);
+      const atkJob = atkP.job || "attacker";
+      const defJob = defP.job || "attacker";
+
+      // 基本ダメージ + 役職による基本ダメ加算
+      let effectiveBaseDmg = atkRes.baseDmg;
+      if (!atkRes.isNoRole && !atkRes.isHifumi) {
+        if (atkJob === "attacker" && atkBuffs.attackerExtraRollBonus) {
+          effectiveBaseDmg += 1;
+        }
+        if (atkJob === "trickster" && atkBuffs.tricksterDiceBonusThisRound) {
+          effectiveBaseDmg += 1;
+        }
+      }
 
       let dmg = 0;
       if (firstWins) {
-        dmg = atkRes.baseDmg;
+        dmg = effectiveBaseDmg;
         if (atkP.stance === "attack") dmg *= 2;
         if (atkBuffs.doubleAtkTurns > 0) dmg *= 2;
       } else {
+        // 後行の反撃
         if (atkP.stance === "attack") {
-          dmg = atkRes.baseDmg;
+          dmg = effectiveBaseDmg;
         } else if (atkP.stance === "defend") {
-          dmg = Math.floor(atkRes.baseDmg / 2);
+          // タンク案B：アイテム使用ラウンドに「守り」で反撃成功すると半減せず等倍
+          if (atkJob === "tank" && atkBuffs.usedAnyItemThisRound) {
+            dmg = effectiveBaseDmg;
+          } else {
+            dmg = Math.floor(effectiveBaseDmg / 2);
+          }
         } else {
-          dmg = atkRes.baseDmg;
+          dmg = effectiveBaseDmg;
         }
+      }
+
+      // アタッカー案B：1回目のロール（振り直しなし）で役を出して勝つと与ダメ+2
+      if (atkJob === "attacker" && atkRes.rollAttempt === 1 && !atkRes.isNoRole && !atkRes.isHifumi) {
+        dmg += 2;
       }
 
       if (defRes.isHifumi) dmg *= 2;
       if (dmg > 0 && defBuffs.pinRisk3xNext) dmg *= 3;
-      if (dmg > 0 && defBuffs.specialTakenDouble) dmg *= 2;
+      if (dmg > 0 && defBuffs.specialTakenDouble) {
+        // 闇商人は特別アイテムの被ダメが1.5倍（切り捨て）に軽減
+        dmg = defJob === "merchant" ? Math.floor(dmg * 1.5) : dmg * 2;
+      }
+
+      // タンク案B：「守り」選択ラウンドは被ダメ-1（最低1）
+      if (dmg > 0 && defJob === "tank" && defP.stance === "defend") {
+        dmg = Math.max(1, dmg - 1);
+      }
 
       let finalDamage = dmg;
       let extraLog = "";
+
       if (finalDamage > 0 && defBuffs.nullifyDmg) {
         finalDamage = 0;
         defBuffs.nullifyDmg = false;
         extraLog = `（${defP.name} のダメージ無効が発動し0ダメージ！）`;
+      } else if (finalDamage > 0 && (defBuffs.shieldHp || 0) > 0) {
+        const blocked = Math.min(finalDamage, defBuffs.shieldHp);
+        finalDamage -= blocked;
+        defBuffs.shieldHp -= blocked;
+        extraLog = `（調合師バリアで ${blocked} ダメージ吸収！）`;
       }
 
+      // ラウンド終了時リセット
       atkBuffs.specialTakenDouble = false;
       atkBuffs.usedMagnifierThisRound = false;
       atkBuffs.usedScissorsThisRound = false;
+      atkBuffs.normalItemsUsedThisRound = 0;
+      atkBuffs.usedAnyItemThisRound = false;
+      atkBuffs.attackerExtraRollBonus = false;
+      atkBuffs.tricksterDiceBonusThisRound = false;
 
       defBuffs.specialTakenDouble = false;
       defBuffs.usedMagnifierThisRound = false;
       defBuffs.usedScissorsThisRound = false;
+      defBuffs.normalItemsUsedThisRound = 0;
+      defBuffs.usedAnyItemThisRound = false;
+      defBuffs.attackerExtraRollBonus = false;
+      defBuffs.tricksterDiceBonusThisRound = false;
       defBuffs.pinRisk3xNext = false;
 
       const firstPlayerBuffs = firstKey === attackerKey ? atkBuffs : defBuffs;
       if (firstPlayerBuffs.doubleAtkTurns > 0) {
         firstPlayerBuffs.doubleAtkTurns -= 1;
       }
+
+      return {
+        firstWins,
+        firstKey,
+        secondKey,
+        attackerKey,
+        defenderKey,
+        atkP,
+        defP,
+        atkBuffs,
+        defBuffs,
+        finalDamage,
+        extraLog
+      };
+    }
+
+    function resolveLocalRound(data) {
+      const res = calculateRoundCombat(data);
+      const { firstWins, secondKey, attackerKey, atkP, defP, atkBuffs, defBuffs, finalDamage, extraLog } = res;
 
       atkP.buffs = atkBuffs;
       defP.buffs = defBuffs;
@@ -2619,6 +2833,7 @@
       return {
         uid,
         name,
+        job: "attacker",
         hp: MAX_HP,
         ready: false,
         items: [],
@@ -2633,6 +2848,7 @@
       localMode = null;
       clearAiTimer();
       currentRoomCode = code;
+      selectedPrepJob = "attacker";
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       revealedOppSlotIds = [];
@@ -2641,6 +2857,7 @@
       lastShownFxId = null;
       lastSeenOpponentUid = null;
       roomEnteredAt = Date.now();
+      renderJobSelector();
       renderItemSelector();
 
       if (roomListener) db.ref(`chinchiro/${code}`).off("value", roomListener);
@@ -2775,6 +2992,34 @@
       syncTutorialBannerVisibility();
     }
 
+    function renderJobSelector() {
+      const list = document.getElementById("jobSelectList");
+      if (!list) return;
+      list.innerHTML = "";
+      Object.values(JOBS).forEach((job) => {
+        const isSel = selectedPrepJob === job.id;
+        const div = document.createElement("div");
+        div.className = "job-option" + (isSel ? " selected" : "");
+        div.innerHTML = `
+          <div>
+            <div class="job-title">${job.name}</div>
+            <div class="job-desc">${job.desc}</div>
+          </div>
+          <div style="font-size:1rem; font-weight:800; color:#38bdf8;">${isSel ? "✅" : "⬜"}</div>
+        `;
+        div.onclick = () => selectPrepJob(job.id);
+        list.appendChild(div);
+      });
+    }
+
+    function selectPrepJob(jobId) {
+      if (isSpectator()) return;
+      if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) return;
+      playTone(540, 0.06, "sine", 0.05);
+      selectedPrepJob = jobId;
+      renderJobSelector();
+    }
+
     function renderItemSelector() {
       const list = document.getElementById("itemSelectList");
       list.innerHTML = "";
@@ -2783,13 +3028,13 @@
         const isSel = count > 0;
         const div = document.createElement("div");
         div.className = "item-option" + (isSel ? " selected" : "");
-        const rightMark = item.maxSelect > 1 ? ` ${count}/${item.maxSelect}` : (isSel ? "✅" : "⬜");
+        const rightMark = item.maxSelect > 1 ? ` ${count}/${item.maxSelect}` : (isSel ? "✅ (1/1)" : "⬜ (0/1)");
         div.innerHTML = `
           <div>
             <div class="item-title">${item.name}</div>
             <div class="item-desc">${item.desc}</div>
           </div>
-          <div style="font-size:1.05rem; font-weight:800; color:var(--accent);">${rightMark}</div>
+          <div style="font-size:0.95rem; font-weight:800; color:var(--accent);">${rightMark}</div>
         `;
         div.onclick = () => togglePrepItem(item.id);
         list.appendChild(div);
@@ -2839,9 +3084,11 @@
       }));
 
       if (isLocalSession()) {
+        latestRoomData[myRoleKey].job = selectedPrepJob;
         latestRoomData[myRoleKey].items = slotItems;
         latestRoomData[myRoleKey].ready = true;
         latestRoomData[myRoleKey].usedItems = {};
+        latestRoomData[myRoleKey].buffs = normalizeBuffs({});
         latestRoomData.status = "battle";
         latestRoomData.round = 1;
         latestRoomData.firstPlayer = "p1";
@@ -2849,7 +3096,7 @@
         latestRoomData.phase = "stance";
         latestRoomData.rollsLeft = 3;
         latestRoomData.lastBanner = `⚔️ ${latestRoomData.p2.name} とのバトル開始！両者とも構え（攻め／守り）を選択してください`;
-        appendLocalLog("=== AIバトル開始！ ===");
+        appendLocalLog(`=== AIバトル開始！（あなた: ${JOBS[selectedPrepJob].name} / 相手: ${JOBS[latestRoomData.p2.job].name}） ===`);
         renderRoom(latestRoomData);
         scheduleAiNextStepIfNeeded();
         return;
@@ -2860,9 +3107,11 @@
       const nextReady = !me.ready;
 
       await roomRef.child(myRoleKey).update({
+        job: selectedPrepJob,
         items: slotItems,
         ready: nextReady,
-        usedItems: {}
+        usedItems: {},
+        buffs: normalizeBuffs({})
       });
 
       const snap = await roomRef.once("value");
@@ -2882,7 +3131,7 @@
     }
 
     // ==========================================
-    // 8. 特別ボタン（虫眼鏡1種ずつ開示）＆ 奪取保護＆アイテム使用
+    // 8. 特別ボタン（虫眼鏡で敵アイテム全表示）＆ 奪取（基本ランダム／闇商人のみ選択可）
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -2901,6 +3150,7 @@
       if (!opp) return;
 
       const myBuffs = normalizeBuffs(me.buffs);
+      const isMerchant = (me.job === "merchant");
 
       if (choiceId === "magnifier" && myBuffs.usedMagnifierThisRound) {
         alert("虫眼鏡はこのラウンドですでに使用済みです（1ターン1回まで）。");
@@ -2914,27 +3164,22 @@
       playTone(740, 0.12, "triangle");
       let newHp = me.hp;
       let updatedMyItems = [...(me.items || [])];
+      const takenMultText = isMerchant ? "1.5倍(闇商人)" : "2倍";
       let bannerMsg = `${me.name} が特別アイテム【${SPECIAL_ITEMS[choiceId].name}】を使用！`;
 
       if (choiceId === "magnifier") {
         const oppItemsList = opp.items || [];
-        const unrevealed = oppItemsList.filter(it => !revealedOppSlotIds.includes(it.slotId));
-        if (unrevealed.length > 0) {
-          const picked = unrevealed[Math.floor(Math.random() * unrevealed.length)];
-          revealedOppSlotIds.push(picked.slotId);
-          const pickedName = ITEMS[picked.itemId]?.short || picked.itemId;
-          bannerMsg += `（【${pickedName}】を1種開示！被ダメージ2倍）`;
-        } else {
-          bannerMsg += "（相手アイテムはすべて開示済み！被ダメージ2倍）";
-        }
+        revealedOppSlotIds = oppItemsList.map(it => it.slotId);
+        bannerMsg += `（${opp.name} のアイテムを全${oppItemsList.length}件表示！被ダメージ${takenMultText}）`;
         myBuffs.usedMagnifierThisRound = true;
         myBuffs.specialTakenDouble = true;
       } else if (choiceId === "tail_scissors") {
-        if (newHp <= 5) {
-          alert("HPが5以下のため、しっぽ切りハサミ（HP5消費）は使用できません。");
+        const hpCost = isMerchant ? 3 : 5;
+        if (newHp <= hpCost) {
+          alert(`HPが${hpCost}以下のため、しっぽ切りハサミ（HP${hpCost}消費）は使用できません。`);
           return;
         }
-        newHp -= 5;
+        newHp -= hpCost;
         const allIds = Object.keys(ITEMS);
         const randomId = allIds[Math.floor(Math.random() * allIds.length)];
         const gainedSlot = {
@@ -2944,7 +3189,7 @@
         updatedMyItems.push(gainedSlot);
         myBuffs.usedScissorsThisRound = true;
         myBuffs.specialTakenDouble = true;
-        bannerMsg += `（HP-5＆【${ITEMS[randomId].short}】獲得／被ダメージ2倍！）`;
+        bannerMsg += `（HP-${hpCost}＆【${ITEMS[randomId].short}】獲得／被ダメージ${takenMultText}！）`;
       }
 
       specialMenuOpen = false;
@@ -3016,14 +3261,14 @@
       const randomBtn = document.createElement("button");
       randomBtn.className = "btn-sm btn-info";
       randomBtn.style.textAlign = "left";
-      randomBtn.textContent = "🎲 それ以外／ランダムに奪う";
+      randomBtn.textContent = "🎲 ランダムに1つ奪う";
       randomBtn.onclick = () => executeStealItem(stealSlotId, null, "random");
       list.appendChild(randomBtn);
 
       picker.classList.remove("hidden");
     }
 
-    // 奪取保護仕様：自分のアイテムは相手から奪われない（相手アイテムのみ奪取可能）
+    // 基本は完全ランダム、闇商人(merchant)のみ指定奪取可能（奪取保護は貫通しない）
     async function executeStealItem(stealSlotId, chosenTargetSlotId, mode) {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       const data = latestRoomData;
@@ -3032,18 +3277,30 @@
       const opp = data[oppKey];
       if (!opp) return;
 
+      const myBuffs = normalizeBuffs(me.buffs);
+      if ((myBuffs.normalItemsUsedThisRound || 0) >= MAX_NORMAL_ITEMS_PER_ROUND) {
+        alert(`通常アイテムは1ラウンドあたり最大${MAX_NORMAL_ITEMS_PER_ROUND}回まで使用できます。`);
+        return;
+      }
+
       const myItems = [...(me.items || [])];
       const used = { ...(me.usedItems || {}) };
       if (used[stealSlotId]) return;
 
+      const effectiveMode = (me.job === "merchant" && mode === "targeted" && chosenTargetSlotId)
+        ? "targeted"
+        : "random";
+
       let oppItems = [...(opp.items || [])];
       let oppUsed = { ...(opp.usedItems || {}) };
-      let bannerMsg = `${me.name} が【${ITEMS.steal_item.short}】を使用！`;
+      myBuffs.normalItemsUsedThisRound = (myBuffs.normalItemsUsedThisRound || 0) + 1;
+      myBuffs.usedAnyItemThisRound = true;
+      let bannerMsg = `${me.name} が【${ITEMS.steal_item.short}】を使用（通常 ${myBuffs.normalItemsUsedThisRound}/${MAX_NORMAL_ITEMS_PER_ROUND}）！`;
 
       const unusedOpp = oppItems.filter(it => !oppUsed[it.slotId]);
       let pick = null;
 
-      if (mode === "targeted" && chosenTargetSlotId) {
+      if (effectiveMode === "targeted") {
         pick = unusedOpp.find(it => it.slotId === chosenTargetSlotId) || null;
       } else if (unusedOpp.length > 0) {
         pick = unusedOpp[Math.floor(Math.random() * unusedOpp.length)];
@@ -3062,8 +3319,8 @@
         };
         myItems.push(stolenSlot);
         const stolenName = ITEMS[pick.itemId]?.short || pick.itemId;
-        bannerMsg += mode === "targeted"
-          ? `（開示済み【${stolenName}】を指定奪取！）`
+        bannerMsg += effectiveMode === "targeted"
+          ? `（🕵️ 闇商人スキルで【${stolenName}】を指定奪取！）`
           : `（${opp.name} から【${stolenName}】をランダム奪取！）`;
       }
 
@@ -3079,6 +3336,7 @@
       if (isLocalSession()) {
         me.items = myItems;
         me.usedItems = used;
+        me.buffs = myBuffs;
         opp.items = oppItems;
         opp.usedItems = oppUsed;
         data.lastBanner = bannerMsg;
@@ -3090,7 +3348,8 @@
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       await roomRef.child(myRoleKey).update({
         items: myItems,
-        usedItems: used
+        usedItems: used,
+        buffs: myBuffs
       });
       await roomRef.child(oppKey).update({
         items: oppItems,
@@ -3116,18 +3375,36 @@
       const used = { ...(me.usedItems || {}) };
       if (used[slotId]) return;
 
+      const myBuffs = normalizeBuffs(me.buffs);
+      if ((myBuffs.normalItemsUsedThisRound || 0) >= MAX_NORMAL_ITEMS_PER_ROUND) {
+        alert(`通常アイテムは1ラウンドあたり最大${MAX_NORMAL_ITEMS_PER_ROUND}回まで使用できます。`);
+        return;
+      }
+
+      // 敵アイテム奪取：闇商人のみ指定ピッカーを表示、それ以外は完全ランダム即時発動
       if (itemId === "steal_item") {
-        openStealPicker(slotId, opp);
+        if (me.job === "merchant") {
+          openStealPicker(slotId, opp);
+        } else {
+          await executeStealItem(slotId, null, "random");
+        }
+        return;
+      }
+
+      if (itemId === "extra_rolls" && (data.turnPlayer !== myRoleKey || data.phase !== "roll")) {
+        alert("自分がサイコロを振っている最中（ロールフェーズ中）にのみ使用できます。");
         return;
       }
 
       playTone(698, 0.11, "triangle");
-      const myBuffs = normalizeBuffs(me.buffs);
       const oppBuffs = normalizeBuffs(opp.buffs);
+      const myJob = me.job || "attacker";
+      myBuffs.normalItemsUsedThisRound = (myBuffs.normalItemsUsedThisRound || 0) + 1;
+      myBuffs.usedAnyItemThisRound = true;
 
       let newHp = me.hp;
       let newOppHp = opp.hp;
-      let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用！`;
+      let bannerMsg = `${me.name} が【${ITEMS[itemId].short}】を使用（通常 ${myBuffs.normalItemsUsedThisRound}/${MAX_NORMAL_ITEMS_PER_ROUND}）！`;
       let addedRollsValue = null;
       let fxPayload = null;
 
@@ -3137,29 +3414,53 @@
           myBuffs.forceHifumiNext = false;
           myBuffs.nextParity = null;
           myBuffs.pinRisk3xNext = false;
-          bannerMsg += "（2回のロールでシゴロ確率UP！）";
+          if (myJob === "trickster") {
+            myBuffs.tricksterDiceBonusThisRound = true;
+            bannerMsg += "（2回のロールでシゴロ確率UP＋いかさま師基本ダメ+1！）";
+          } else {
+            bannerMsg += "（2回のロールでシゴロ確率UP！）";
+          }
           break;
 
-        case "force_hifumi":
+        case "force_hifumi": {
+          const chance = myJob === "trickster" ? 0.7 : 0.5;
           oppBuffs.forceHifumiNext = true;
+          oppBuffs.forceHifumiChance = chance;
           oppBuffs.probShigoroLeft = 0;
           oppBuffs.nextParity = null;
           oppBuffs.pinRisk3xNext = false;
-          bannerMsg += `（${opp.name} の次の出目を1-2-3に強制固定！）`;
+          bannerMsg += `（${opp.name} の次の出目が${Math.round(chance * 100)}%の確率で1-2-3に！）`;
           break;
+        }
 
         case "heal_8": {
           const before = newHp;
-          newHp = Math.min(MAX_HP, newHp + 8);
-          bannerMsg += `（HP ${before} → ${newHp} に+8回復！）`;
+          const healVal = myJob === "alchemist" ? 10 : 8;
+          const rawTotal = newHp + healVal;
+          const overflow = Math.max(0, rawTotal - MAX_HP);
+          newHp = Math.min(MAX_HP, rawTotal);
+          if (myJob === "alchemist" && overflow > 0) {
+            myBuffs.shieldHp = Math.min(3, (myBuffs.shieldHp || 0) + overflow);
+            bannerMsg += `（🧪 調合師+10回復＆超過分バリア+${overflow}［計${myBuffs.shieldHp}］！）`;
+          } else {
+            bannerMsg += `（HP ${before} → ${newHp} に+${healVal}回復！）`;
+          }
           break;
         }
 
         case "drain_4": {
           const absorbed = Math.min(4, newOppHp);
           newOppHp = Math.max(0, newOppHp - 4);
-          newHp = Math.min(MAX_HP, newHp + absorbed);
-          bannerMsg += `（${opp.name} からHP${absorbed}吸収！ 自分HP:${newHp} / 相手HP:${newOppHp}）`;
+          const healVal = myJob === "alchemist" ? absorbed + 2 : absorbed;
+          const rawTotal = newHp + healVal;
+          const overflow = Math.max(0, rawTotal - MAX_HP);
+          newHp = Math.min(MAX_HP, rawTotal);
+          if (myJob === "alchemist" && overflow > 0) {
+            myBuffs.shieldHp = Math.min(3, (myBuffs.shieldHp || 0) + overflow);
+            bannerMsg += `（${opp.name} から4吸収＆調合師回復+${healVal}＆バリア+${overflow}！）`;
+          } else {
+            bannerMsg += `（${opp.name} からHP${absorbed}吸収＆自分+${healVal}回復！ 自分HP:${newHp} / 相手HP:${newOppHp}）`;
+          }
           if (absorbed > 0) {
             fxPayload = {
               id: `drain_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -3187,23 +3488,34 @@
           myBuffs.nextParity = "even";
           myBuffs.forceHifumiNext = false;
           myBuffs.probShigoroLeft = 0;
-          bannerMsg += "（次の出目が偶数[2,4,6]のみに制限！）";
+          if (myJob === "trickster") {
+            myBuffs.tricksterDiceBonusThisRound = true;
+            bannerMsg += "（次の出目が偶数のみ＋いかさま師基本ダメ+1！）";
+          } else {
+            bannerMsg += "（次の出目が偶数[2,4,6]のみに制限！）";
+          }
           break;
 
         case "odd_dice":
           myBuffs.nextParity = "odd";
           myBuffs.forceHifumiNext = false;
           myBuffs.probShigoroLeft = 0;
-          bannerMsg += "（次の出目が奇数[1,3,5]のみに制限！）";
+          if (myJob === "trickster") {
+            myBuffs.tricksterDiceBonusThisRound = true;
+            bannerMsg += "（次の出目が奇数のみ＋いかさま師基本ダメ+1！）";
+          } else {
+            bannerMsg += "（次の出目が奇数[1,3,5]のみに制限！）";
+          }
           break;
 
         case "extra_rolls": {
-          if (data.turnPlayer !== myRoleKey || data.phase !== "roll") {
-            alert("自分がサイコロを振っている最中（ロールフェーズ中）にのみ使用できます。");
-            return;
-          }
           addedRollsValue = (data.rollsLeft || 0) + 2;
-          bannerMsg += `（残り振り直し回数が ${addedRollsValue} 回に増加！）`;
+          if (myJob === "attacker") {
+            myBuffs.attackerExtraRollBonus = true;
+            bannerMsg += `（残り振り直し ${addedRollsValue} 回＋⚔️アタッカー基本ダメ+1付与！）`;
+          } else {
+            bannerMsg += `（残り振り直し回数が ${addedRollsValue} 回に増加！）`;
+          }
           break;
         }
 
@@ -3212,7 +3524,12 @@
           myBuffs.forceHifumiNext = false;
           myBuffs.probShigoroLeft = 0;
           myBuffs.nextParity = null;
-          bannerMsg += "（次のロール65%でピンゾロ！ただし被ダメージ3倍！）";
+          if (myJob === "trickster") {
+            myBuffs.tricksterDiceBonusThisRound = true;
+            bannerMsg += "（65%ピンゾロ＋いかさま師基本ダメ+1！被ダメ3倍）";
+          } else {
+            bannerMsg += "（次のロール65%でピンゾロ！ただし被ダメージ3倍！）";
+          }
           break;
         }
       }
@@ -3296,7 +3613,7 @@
       const validRevealedIds = revealedOppSlotIds.filter(id => oppItems.some(it => it.slotId === id));
       revealedOppSlotIds = validRevealedIds;
 
-      badge.textContent = `${validRevealedIds.length}/${oppItems.length} 開示`;
+      badge.textContent = `${validRevealedIds.length}/${oppItems.length} 全表示`;
       list.innerHTML = "";
 
       oppItems.forEach((slotObj, idx) => {
@@ -3386,8 +3703,14 @@
       let note = "";
 
       if (nextBuffs.forceHifumiNext) {
+        const chance = typeof nextBuffs.forceHifumiChance === "number" ? nextBuffs.forceHifumiChance : 0.5;
         nextBuffs.forceHifumiNext = false;
-        return { dice: [1, 2, 3], consumedBuffs: nextBuffs, note: "強制ヒフミが発動し [1-2-3]！" };
+        nextBuffs.forceHifumiChance = 0.5;
+        if (Math.random() < chance) {
+          return { dice: [1, 2, 3], consumedBuffs: nextBuffs, note: `強制ヒフミ(${Math.round(chance * 100)}%)発動！出目 [1-2-3]！` };
+        } else {
+          note = `強制ヒフミ抽選（${Math.round(chance * 100)}%外れ・通常抽選）`;
+        }
       }
 
       if (nextBuffs.pinRisk3xNext) {
@@ -3470,6 +3793,7 @@
       myRollAttemptCount += 1;
       const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, myRollAttemptCount);
       const evalRes = evaluateDice(dice);
+      evalRes.rollAttempt = myRollAttemptCount;
       const nextRollsLeft = data.rollsLeft - 1;
 
       if (localMode === "tutorial" && tutorialGuideIndex === 1) {
@@ -3539,83 +3863,8 @@
 
     async function resolveRound(data) {
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
-      const firstKey = data.firstPlayer;
-      const secondKey = firstKey === "p1" ? "p2" : "p1";
-      const firstP = data[firstKey];
-      const secondP = data[secondKey];
-
-      const r1 = firstP.roundResult;
-      const r2 = secondP.roundResult;
-
-      let firstWins = true;
-      if (r1.isHifumi && r2.isHifumi) {
-        firstWins = true;
-      } else if (r1.isHifumi) {
-        firstWins = false;
-      } else if (r2.isHifumi) {
-        firstWins = true;
-      } else if (r1.rank > r2.rank) {
-        firstWins = true;
-      } else if (r1.rank < r2.rank) {
-        firstWins = false;
-      } else {
-        if (r1.rank === 2 && r1.pip !== r2.pip) {
-          firstWins = r1.pip > r2.pip;
-        } else {
-          firstWins = true;
-        }
-      }
-
-      const attackerKey = firstWins ? firstKey : secondKey;
-      const defenderKey = firstWins ? secondKey : firstKey;
-      const atkP = data[attackerKey];
-      const defP = data[defenderKey];
-      const atkRes = atkP.roundResult;
-      const defRes = defP.roundResult;
-
-      const atkBuffs = normalizeBuffs(atkP.buffs);
-      const defBuffs = normalizeBuffs(defP.buffs);
-
-      let dmg = 0;
-      if (firstWins) {
-        dmg = atkRes.baseDmg;
-        if (atkP.stance === "attack") dmg *= 2;
-        if (atkBuffs.doubleAtkTurns > 0) dmg *= 2;
-      } else {
-        if (atkP.stance === "attack") {
-          dmg = atkRes.baseDmg;
-        } else if (atkP.stance === "defend") {
-          dmg = Math.floor(atkRes.baseDmg / 2);
-        } else {
-          dmg = atkRes.baseDmg;
-        }
-      }
-
-      if (defRes.isHifumi) dmg *= 2;
-      if (dmg > 0 && defBuffs.pinRisk3xNext) dmg *= 3;
-      if (dmg > 0 && defBuffs.specialTakenDouble) dmg *= 2;
-
-      let finalDamage = dmg;
-      let extraLog = "";
-      if (finalDamage > 0 && defBuffs.nullifyDmg) {
-        finalDamage = 0;
-        defBuffs.nullifyDmg = false;
-        extraLog = `（${defP.name} のダメージ無効が発動し0ダメージ！）`;
-      }
-
-      atkBuffs.specialTakenDouble = false;
-      atkBuffs.usedMagnifierThisRound = false;
-      atkBuffs.usedScissorsThisRound = false;
-
-      defBuffs.specialTakenDouble = false;
-      defBuffs.usedMagnifierThisRound = false;
-      defBuffs.usedScissorsThisRound = false;
-      defBuffs.pinRisk3xNext = false;
-
-      const firstPlayerBuffs = firstKey === attackerKey ? atkBuffs : defBuffs;
-      if (firstPlayerBuffs.doubleAtkTurns > 0) {
-        firstPlayerBuffs.doubleAtkTurns -= 1;
-      }
+      const res = calculateRoundCombat(data);
+      const { firstWins, secondKey, attackerKey, defenderKey, atkP, defP, atkBuffs, defBuffs, finalDamage, extraLog } = res;
 
       const nextDefHp = Math.max(0, defP.hp - finalDamage);
       const actionTypeLabel = firstWins ? "攻撃" : "反撃";
@@ -3666,12 +3915,14 @@
     async function rematchReset() {
       if (isSpectator() || !latestRoomData) return;
       clearAiTimer();
+      selectedPrepJob = "attacker";
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       revealedOppSlotIds = [];
       specialMenuOpen = false;
       pendingStealSlotId = null;
       lastShownFxId = null;
+      renderJobSelector();
       renderItemSelector();
 
       if (localMode === "tutorial") {
@@ -3681,8 +3932,10 @@
 
       if (localMode === "ai") {
         const diffLabel = aiDifficulty === "easy" ? "AI（弱）" : aiDifficulty === "hard" ? "AI（強）" : "AI（中）";
+        const aiLoadout = buildAiLoadoutByDifficulty(aiDifficulty);
         const aiPlayer = createPlayerState("ai_bot", diffLabel);
-        aiPlayer.items = buildAiItemsByDifficulty(aiDifficulty);
+        aiPlayer.job = aiLoadout.jobId;
+        aiPlayer.items = aiLoadout.items;
         aiPlayer.ready = true;
         latestRoomData = {
           status: "prep",
@@ -3693,11 +3946,11 @@
           rollsLeft: 3,
           dice: [1, 1, 1],
           winner: null,
-          lastBanner: "再戦準備フェーズに入りました。アイテムを3つ選んでください。",
+          lastBanner: "再戦準備フェーズに入りました。役職1つとアイテム3つを選んでください。",
           lastFx: null,
           p1: createPlayerState(currentUser?.uid || "local_user", getPlayerName()),
           p2: aiPlayer,
-          logs: ["再戦準備フェーズに入りました。アイテムを3つ選んでください。"]
+          logs: ["再戦準備フェーズに入りました。役職とアイテムを選んでください。"]
         };
         renderRoom(latestRoomData);
         return;
@@ -3721,7 +3974,7 @@
         lastFx: null,
         p1: createPlayerState(p1.uid, p1.name),
         p2: createPlayerState(p2.uid, p2.name),
-        logs: ["再戦準備フェーズに入りました。アイテムを3つ選んでください。"]
+        logs: ["再戦準備フェーズに入りました。役職とアイテムを選んでください。"]
       });
     }
 
@@ -3805,6 +4058,7 @@
       } else {
         document.getElementById("prepPlayerControls").classList.remove("hidden");
         document.getElementById("prepSpectatorNotice").classList.add("hidden");
+        renderJobSelector();
         const me = data[myRoleKey];
         const readyBtn = document.getElementById("readyBtn");
         readyBtn.textContent = me?.ready ? "準備完了をキャンセル" : "準備完了にする";
@@ -3945,6 +4199,14 @@
         const oppKey = myRoleKey === "p1" ? "p2" : "p1";
         const opp = data[oppKey];
         const myBuffs = normalizeBuffs(me?.buffs);
+        const usedNormalCount = myBuffs.normalItemsUsedThisRound || 0;
+        const normalLimitReached = usedNormalCount >= MAX_NORMAL_ITEMS_PER_ROUND;
+        const isMerchant = (me?.job === "merchant");
+
+        const limitBadge = document.getElementById("normalItemLimitBadge");
+        limitBadge.textContent = `通常 ${usedNormalCount}/${MAX_NORMAL_ITEMS_PER_ROUND}回`;
+        limitBadge.className = "badge " + (normalLimitReached ? "badge-spec" : "badge-first");
+
         const itemBtns = document.getElementById("battleItemBtns");
         itemBtns.innerHTML = "";
         const myItems = me?.items || [];
@@ -3956,11 +4218,16 @@
           const isUsed = !!usedMap[slotObj.slotId];
           const btn = document.createElement("button");
           btn.className = "battle-item-btn" + (isUsed ? " used" : "");
-          btn.disabled = isUsed || data.status !== "battle";
-          const hasRevealedOpp = (opp?.items || []).some(it => revealedOppSlotIds.includes(it.slotId));
-          const extraBadge = (item.id === "steal_item" && hasRevealedOpp && !isUsed)
-            ? `<span style="font-size:0.62rem;color:#fde047;">開示選択可</span>`
-            : `<span style="font-size:0.65rem;color:var(--muted);">${isUsed ? "使用済" : "使用可"}</span>`;
+          btn.disabled = isUsed || data.status !== "battle" || normalLimitReached;
+          const extraBadge = isUsed
+            ? `<span style="font-size:0.65rem;color:var(--muted);">使用済</span>`
+            : normalLimitReached
+              ? `<span style="font-size:0.62rem;color:#fca5a5;">R上限(2/2)</span>`
+              : (item.id === "steal_item" && isMerchant)
+                ? `<span style="font-size:0.62rem;color:#fde047;">指定奪取可</span>`
+                : (item.id === "steal_item")
+                  ? `<span style="font-size:0.62rem;color:var(--muted);">ランダム奪取</span>`
+                  : `<span style="font-size:0.65rem;color:var(--muted);">使用可</span>`;
           btn.innerHTML = `<span>${item.short}</span>${extraBadge}`;
           btn.onclick = () => useItem(slotObj.slotId);
           itemBtns.appendChild(btn);
@@ -3972,9 +4239,16 @@
         document.getElementById("specialMagnifierBtn").disabled = !isBattle || myBuffs.usedMagnifierThisRound;
         document.getElementById("specialScissorsBtn").disabled = !isBattle || myBuffs.usedScissorsThisRound;
 
+        document.getElementById("specialMenuNote").textContent = isMerchant
+          ? "🕵️ 闇商人効果：各1回/R（通常制限外）。使用ラウンドの被ダメージは1.5倍に軽減！"
+          : "⚠️ 各1回/ラウンド（通常2回制限外）。使用するとそのラウンドの被ダメージは均一2倍になります！";
+        document.getElementById("scissorsSubText").textContent = isMerchant
+          ? "HP-3(闇商人)→ランダム獲得"
+          : "HP-5→ランダム獲得";
+
         if (pendingStealSlotId) {
           const stillHasSteal = myItems.some(it => it.slotId === pendingStealSlotId && !usedMap[it.slotId]);
-          if (!stillHasSteal || !opp) {
+          if (!stillHasSteal || !opp || normalLimitReached || !isMerchant) {
             cancelTargetedSteal();
           } else {
             openStealPicker(pendingStealSlotId, opp);
@@ -3996,6 +4270,9 @@
       document.getElementById(`${prefix}Box`).className = "player-box" + (isActive ? " active-turn" : "");
       document.getElementById(`${prefix}BattleName`).textContent = p.name;
 
+      const jobDef = JOBS[p.job] || JOBS.attacker;
+      document.getElementById(`${prefix}JobLine`).textContent = `役職: ${jobDef.name}`;
+
       const orderBadge = document.getElementById(`${prefix}TurnOrder`);
       orderBadge.textContent = isFirst ? "先行" : "後行";
       orderBadge.className = "badge " + (isFirst ? "badge-first" : "badge-second");
@@ -4016,11 +4293,19 @@
           tags.push({ cls: "", text: "❓構え決定済" });
         }
       }
+      if ((p.buffs?.shieldHp || 0) > 0) tags.push({ cls: "shield", text: `🧪バリア+${p.buffs.shieldHp}` });
+      if (p.buffs?.attackerExtraRollBonus) tags.push({ cls: "", text: "⚔️基本ダメ+1(振直)" });
+      if (p.buffs?.tricksterDiceBonusThisRound) tags.push({ cls: "", text: "🎲基本ダメ+1(ダイス)" });
       if (p.buffs?.doubleAtkTurns > 0) tags.push({ cls: "", text: `🔥攻撃2倍(先行残${p.buffs.doubleAtkTurns}R)` });
-      if (p.buffs?.specialTakenDouble) tags.push({ cls: "debuff", text: "⚠️特別被ダメ2倍" });
+      if (p.buffs?.specialTakenDouble) {
+        tags.push({ cls: "debuff", text: p.job === "merchant" ? "⚠️特別被ダメ1.5倍" : "⚠️特別被ダメ2倍" });
+      }
       if (p.buffs?.nullifyDmg) tags.push({ cls: "", text: "🛡️ダメ無効" });
       if (p.buffs?.probShigoroLeft > 0) tags.push({ cls: "", text: `🎲確率ジゴロ(残${p.buffs.probShigoroLeft})` });
-      if (p.buffs?.forceHifumiNext) tags.push({ cls: "debuff", text: "💀強制ヒフミ付与中" });
+      if (p.buffs?.forceHifumiNext) {
+        const pctLabel = Math.round((p.buffs.forceHifumiChance || 0.5) * 100);
+        tags.push({ cls: "debuff", text: `💀強制ヒフミ${pctLabel}%付与中` });
+      }
       if (p.buffs?.pinRisk3xNext) tags.push({ cls: "debuff", text: "⚠️ピン65%/被ダメ3倍" });
       if (p.buffs?.nextParity === "even") tags.push({ cls: "", text: "🎲偶数のみ" });
       if (p.buffs?.nextParity === "odd") tags.push({ cls: "", text: "🎲奇数のみ" });
