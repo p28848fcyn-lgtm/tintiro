@@ -1219,7 +1219,7 @@
           <li><strong>アラシ（同じ数字3つ：222〜666）</strong>：基本ダメージ <strong>3</strong></li>
           <li><strong>シゴロ（4-5-6）</strong>：基本ダメージ <strong>2</strong></li>
           <li><strong>普通の目（ゾロ目ペア＋残り1つ）</strong>：基本ダメージ <strong>1</strong>（ペア以外の数字が強い）</li>
-          <li><strong>役なし（目なし）</strong>：基本ダメージ <strong>0</strong>（振り直し可能）</li>
+          <li><strong>役なし（目なし）</strong>：基本ダメージ <strong>0</strong>（最大3回まで振り直し可能）</li>
           <li><strong>ヒフミ（1-2-3）</strong>：<strong>即負け扱い</strong>＆被ダメージ <strong>2倍</strong></li>
           <li><strong>同じ札（同じ役／同じ普通の目）</strong>：<strong>ドロー（0ダメージ）</strong></li>
         </ul>
@@ -1517,6 +1517,7 @@
     let pendingStealSlotId = null;
     let lastShownFxId = null;
     let lastSeenOpponentUid = null;
+    let isRollingNow = false;
 
     // ローカルAI戦 / チュートリアル戦 / サウンド状態
     let localMode = null; // null | "ai" | "tutorial"
@@ -1544,7 +1545,6 @@
         return allIds[Math.floor(Math.random() * allIds.length)];
       }
 
-      // しっぽ切りハサミ：弱アイテム重み 10 / 強アイテム重み 1（強アイテムの出現率を大幅低下）
       const entries = [];
       WEAK_ITEM_IDS.forEach(id => entries.push({ id, weight: 10 }));
       STRONG_ITEM_IDS.forEach(id => entries.push({ id, weight: 1 }));
@@ -2012,6 +2012,7 @@
 
     function startAiSession() {
       clearAiTimer();
+      isRollingNow = false;
       localMode = "ai";
       myRoleKey = "p1";
       currentRoomCode = `AI-${aiDifficulty.toUpperCase()}`;
@@ -2053,6 +2054,7 @@
       markTutorialDoneAndHideBanner();
 
       clearAiTimer();
+      isRollingNow = false;
       localMode = "tutorial";
       aiDifficulty = "easy";
       myRoleKey = "p1";
@@ -2065,7 +2067,6 @@
       lastShownFxId = null;
       tutorialGuideIndex = 0;
 
-      // 強1つ＋弱2つ
       const starterIds = ["steal_item", "prob_shigoro", "even_dice"];
       const myStarterSlots = starterIds.map((itemId, idx) => ({
         slotId: `tut_my_${idx}`,
@@ -2340,6 +2341,7 @@
     function runLocalAiRollTurn() {
       if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
       if (latestRoomData.phase !== "roll" || latestRoomData.turnPlayer !== "p2") return;
+      if ((latestRoomData.rollsLeft ?? 0) <= 0) return;
 
       const data = latestRoomData;
       const ai = data.p2;
@@ -2359,13 +2361,14 @@
       ai.buffs = consumedBuffs;
       const evalRes = evaluateDice(dice);
       const nextRollsLeft = Math.max(0, (data.rollsLeft || 1) - 1);
+      const canReRoll = evalRes.isNoRole && nextRollsLeft > 0;
 
       data.dice = dice;
-      data.rollsLeft = nextRollsLeft;
+      data.rollsLeft = canReRoll ? nextRollsLeft : 0;
       data.lastBanner = note || `${ai.name} の出目: [${dice.join("-")}] → ${evalRes.name}`;
       appendLocalLog(`${ai.name} のロール(${attemptNum}回目): [${dice.join("-")}] → ${evalRes.name}`);
 
-      if (evalRes.isNoRole && nextRollsLeft > 0) {
+      if (canReRoll) {
         renderRoom(data);
         scheduleAiNextStepIfNeeded();
         return;
@@ -2823,6 +2826,7 @@
     function enterRoom(code) {
       localMode = null;
       clearAiTimer();
+      isRollingNow = false;
       currentRoomCode = code;
       selectedPrepItems = [];
       myRollAttemptCount = 0;
@@ -2934,6 +2938,7 @@
 
     async function leaveRoom() {
       clearAiTimer();
+      isRollingNow = false;
       if (!isLocalSession() && currentRoomCode && roomListener) {
         db.ref(`chinchiro/${currentRoomCode}`).off("value", roomListener);
       }
@@ -2945,6 +2950,7 @@
 
     function resetToLobby() {
       clearAiTimer();
+      isRollingNow = false;
       localMode = null;
       currentRoomCode = null;
       myRoleKey = null;
@@ -3207,7 +3213,6 @@
       document.getElementById("targetedStealPicker").classList.add("hidden");
     }
 
-    // 奪取では弱アイテムのみ対象
     function getStealableWeakSlots(opp) {
       const oppItems = opp?.items || [];
       const oppUsed = opp?.usedItems || {};
@@ -3267,7 +3272,6 @@
       myBuffs.normalItemsUsedThisRound = (myBuffs.normalItemsUsedThisRound || 0) + 1;
       let bannerMsg = `${me.name} が【${ITEMS.steal_item.short}】を使用（通常 ${myBuffs.normalItemsUsedThisRound}/${MAX_NORMAL_ITEMS_PER_ROUND}）！`;
 
-      // 強アイテムは奪えないため、弱アイテムのみ対象
       const weakUnused = oppItems.filter(it => !oppUsed[it.slotId] && ITEMS[it.itemId]?.tier === "weak");
       let pick = null;
 
@@ -3719,89 +3723,101 @@
     }
 
     async function rollDice() {
+      if (isRollingNow) return;
       if (isSpectator() || !latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
       if (latestRoomData.phase !== "roll") return;
+      if ((latestRoomData.rollsLeft ?? 0) <= 0) return;
 
+      isRollingNow = true;
       const rollBtn = document.getElementById("rollBtn");
       rollBtn.disabled = true;
       playDiceSound();
 
-      [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.add("rolling"));
-      await new Promise(r => setTimeout(r, 320));
-      [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.remove("rolling"));
+      try {
+        [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.add("rolling"));
+        await new Promise(r => setTimeout(r, 320));
+        [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.remove("rolling"));
 
-      const data = latestRoomData;
-      const me = data[myRoleKey];
-      const oppKey = myRoleKey === "p1" ? "p2" : "p1";
-      const opp = data[oppKey];
+        const data = latestRoomData;
+        if (!data || data.phase !== "roll" || data.turnPlayer !== myRoleKey) return;
 
-      myRollAttemptCount += 1;
-      const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, myRollAttemptCount);
-      const evalRes = evaluateDice(dice);
-      const nextRollsLeft = data.rollsLeft - 1;
+        const me = data[myRoleKey];
+        const oppKey = myRoleKey === "p1" ? "p2" : "p1";
+        const opp = data[oppKey];
 
-      if (localMode === "tutorial" && tutorialGuideIndex === 1) {
-        tutorialGuideIndex = 2;
-      }
+        myRollAttemptCount += 1;
+        const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, myRollAttemptCount);
+        const evalRes = evaluateDice(dice);
+        const nextRollsLeft = Math.max(0, (data.rollsLeft || 1) - 1);
+        const canReRoll = evalRes.isNoRole && nextRollsLeft > 0;
 
-      if (isLocalSession()) {
-        me.buffs = consumedBuffs;
-        data.dice = dice;
-        data.rollsLeft = nextRollsLeft;
-        data.lastBanner = note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`;
-        appendLocalLog(`${me.name} のロール(${myRollAttemptCount}回目): [${dice.join("-")}] → ${evalRes.name}`);
+        if (localMode === "tutorial" && tutorialGuideIndex === 1) {
+          tutorialGuideIndex = 2;
+        }
 
-        if (evalRes.isNoRole && nextRollsLeft > 0) {
-          renderRoom(data);
+        if (isLocalSession()) {
+          me.buffs = consumedBuffs;
+          data.dice = dice;
+          data.rollsLeft = canReRoll ? nextRollsLeft : 0;
+          data.lastBanner = note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`;
+          appendLocalLog(`${me.name} のロール(${myRollAttemptCount}回目): [${dice.join("-")}] → ${evalRes.name}`);
+
+          if (canReRoll) {
+            renderRoom(data);
+            return;
+          }
+
+          myRollAttemptCount = 0;
+          me.roundResult = evalRes;
+
+          if (data.firstPlayer === "p1") {
+            data.turnPlayer = "p2";
+            data.phase = "roll";
+            data.rollsLeft = 3;
+            data.lastBanner = `先行 ${me.name} の出目確定（${evalRes.name}）！後行 ${opp.name} がサイコロを振ります`;
+            appendLocalLog(`先行 ${me.name} の役が確定！後行 ${opp.name} はサイコロを振ってください。`);
+            renderRoom(data);
+            scheduleAiNextStepIfNeeded();
+          } else {
+            resolveLocalRound(data);
+          }
+          return;
+        }
+
+        const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
+        await roomRef.child(myRoleKey).update({ buffs: consumedBuffs });
+        await roomRef.update({
+          dice,
+          rollsLeft: canReRoll ? nextRollsLeft : 0,
+          lastBanner: note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`
+        });
+        await pushLog(currentRoomCode, `${me.name} のロール(${myRollAttemptCount}回目): [${dice.join("-")}] → ${evalRes.name}`);
+
+        if (canReRoll) {
           return;
         }
 
         myRollAttemptCount = 0;
-        me.roundResult = evalRes;
+        await roomRef.child(myRoleKey).update({ roundResult: evalRes });
 
-        if (data.firstPlayer === "p1") {
-          data.turnPlayer = "p2";
-          data.phase = "roll";
-          data.rollsLeft = 3;
-          data.lastBanner = `先行 ${me.name} の出目確定（${evalRes.name}）！後行 ${opp.name} がサイコロを振ります`;
-          appendLocalLog(`先行 ${me.name} の役が確定！後行 ${opp.name} はサイコロを振ってください。`);
-          renderRoom(data);
-          scheduleAiNextStepIfNeeded();
+        const isFirstPlayer = (data.firstPlayer === myRoleKey);
+        if (isFirstPlayer) {
+          await roomRef.update({
+            turnPlayer: oppKey,
+            phase: "roll",
+            rollsLeft: 3,
+            lastBanner: `先行 ${me.name} の出目確定（${evalRes.name}）！後行 ${opp.name} がサイコロを振ります`
+          });
+          await pushLog(currentRoomCode, `先行 ${me.name} の役が確定！後行 ${opp.name} はサイコロを振ってください。`);
         } else {
-          resolveLocalRound(data);
+          const freshSnap = await roomRef.once("value");
+          await resolveRound(freshSnap.val());
         }
-        return;
-      }
-
-      const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
-      await roomRef.child(myRoleKey).update({ buffs: consumedBuffs });
-      await roomRef.update({
-        dice,
-        rollsLeft: nextRollsLeft,
-        lastBanner: note || `${me.name} の出目: [${dice.join("-")}] → ${evalRes.name}`
-      });
-      await pushLog(currentRoomCode, `${me.name} のロール(${myRollAttemptCount}回目): [${dice.join("-")}] → ${evalRes.name}`);
-
-      if (evalRes.isNoRole && nextRollsLeft > 0) {
-        rollBtn.disabled = false;
-        return;
-      }
-
-      myRollAttemptCount = 0;
-      await roomRef.child(myRoleKey).update({ roundResult: evalRes });
-
-      const isFirstPlayer = (data.firstPlayer === myRoleKey);
-      if (isFirstPlayer) {
-        await roomRef.update({
-          turnPlayer: oppKey,
-          phase: "roll",
-          rollsLeft: 3,
-          lastBanner: `先行 ${me.name} の出目確定（${evalRes.name}）！後行 ${opp.name} がサイコロを振ります`
-        });
-        await pushLog(currentRoomCode, `先行 ${me.name} の役が確定！後行 ${opp.name} はサイコロを振ってください。`);
-      } else {
-        const freshSnap = await roomRef.once("value");
-        await resolveRound(freshSnap.val());
+      } finally {
+        isRollingNow = false;
+        if (latestRoomData) {
+          renderRoom(latestRoomData);
+        }
       }
     }
 
@@ -3882,6 +3898,7 @@
     async function rematchReset() {
       if (isSpectator() || !latestRoomData) return;
       clearAiTimer();
+      isRollingNow = false;
       selectedPrepItems = [];
       myRollAttemptCount = 0;
       revealedOppSlotIds = [];
@@ -4146,7 +4163,7 @@
 
         if (isMyTurn) {
           rollCtrl.classList.remove("hidden");
-          document.getElementById("rollBtn").disabled = false;
+          document.getElementById("rollBtn").disabled = isRollingNow || ((data.rollsLeft ?? 0) <= 0);
         }
         if (isSpectator()) {
           specBox.classList.remove("hidden");
