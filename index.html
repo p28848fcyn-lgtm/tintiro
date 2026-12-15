@@ -1318,6 +1318,7 @@
     const LOCAL_CHEAT_KEY = "tintiro_admin_cheat_v1";
     const TUTORIAL_DONE_KEY = "tintiro_tutorial_completed_v1";
     const SOUND_MUTE_KEY = "tintiro_sound_muted_v1";
+    const ONLINE_SESSION_KEY = "tintiro_online_session_v1";
     const MAX_HP = 20;
     const MAX_NORMAL_ITEMS_PER_ROUND = 2;
 
@@ -1373,6 +1374,7 @@
     let isItemUpdatingNow = false;
     let lockWatchdogTimer = null;
     let rollAnimTimer = null;
+    let hasAttemptedOnlineRestore = false;
 
     let localMode = null;
     let aiDifficulty = "normal";
@@ -1386,6 +1388,84 @@
       rollIndex: 1,
       dice: [1, 1, 1]
     };
+
+    function saveOnlineSession(code, roleKey, playerName = "") {
+      if (!code || !roleKey) return;
+      try {
+        localStorage.setItem(ONLINE_SESSION_KEY, JSON.stringify({
+          roomCode: String(code),
+          roleKey,
+          playerName,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function clearOnlineSession() {
+      try {
+        localStorage.removeItem(ONLINE_SESSION_KEY);
+      } catch (e) {}
+    }
+
+    function loadOnlineSession() {
+      try {
+        const raw = localStorage.getItem(ONLINE_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.roomCode || !parsed.roleKey) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function tryRestoreOnlineSession() {
+      if (hasAttemptedOnlineRestore || !currentUser || isLocalSession() || currentRoomCode) return;
+      hasAttemptedOnlineRestore = true;
+
+      const saved = loadOnlineSession();
+      if (!saved) return;
+
+      if (saved.playerName) {
+        const nameInput = document.getElementById("playerNameInput");
+        if (nameInput && !nameInput.value.trim()) {
+          nameInput.value = saved.playerName;
+        }
+      }
+
+      try {
+        const snap = await db.ref(`chinchiro/${saved.roomCode}`).once("value");
+        if (!snap.exists()) {
+          clearOnlineSession();
+          return;
+        }
+
+        const data = snap.val();
+        if (!data || data.status === "finished") {
+          clearOnlineSession();
+          return;
+        }
+
+        let resolvedRole = null;
+        if (data.p1 && data.p1.uid === currentUser.uid) {
+          resolvedRole = "p1";
+        } else if (data.p2 && data.p2.uid === currentUser.uid) {
+          resolvedRole = "p2";
+        } else if (saved.roleKey === "spectator") {
+          resolvedRole = "spectator";
+        }
+
+        if (!resolvedRole) {
+          clearOnlineSession();
+          return;
+        }
+
+        myRoleKey = resolvedRole;
+        enterRoom(saved.roomCode, { restored: true });
+      } catch (e) {
+        console.warn("オンライン復帰チェック失敗:", e);
+      }
+    }
 
     function clearRollAnimTimer() {
       if (rollAnimTimer) {
@@ -1550,6 +1630,7 @@
         isAdmin ? "🟢 接続完了（管理者モード）" : `🟢 接続完了 (ID: ${user.uid.slice(0, 6)})`;
 
       updateAdminUI();
+      await tryRestoreOnlineSession();
     });
 
     function isLocalSession() {
@@ -1891,6 +1972,7 @@
     function startAiSession() {
       clearAiTimer();
       clearRollAnimTimer();
+      clearOnlineSession();
       setActionLocks({ rolling: false, itemUpdating: false });
       localMode = "ai";
       myRoleKey = "p1";
@@ -1934,6 +2016,7 @@
 
       clearAiTimer();
       clearRollAnimTimer();
+      clearOnlineSession();
       setActionLocks({ rolling: false, itemUpdating: false });
       localMode = "tutorial";
       aiDifficulty = "easy";
@@ -2694,7 +2777,7 @@
       };
     }
 
-    function enterRoom(code) {
+    function enterRoom(code, { restored = false } = {}) {
       localMode = null;
       clearAiTimer();
       clearRollAnimTimer();
@@ -2707,17 +2790,22 @@
       pendingStealSlotId = null;
       lastShownFxId = null;
       lastSeenOpponentUid = null;
-      roomEnteredAt = Date.now();
+      roomEnteredAt = restored ? 0 : Date.now();
+      saveOnlineSession(code, myRoleKey, getPlayerName());
       renderItemSelector();
 
       if (roomListener) db.ref(`chinchiro/${code}`).off("value", roomListener);
       roomListener = db.ref(`chinchiro/${code}`).on("value", (snap) => {
         if (!snap.exists()) {
+          clearOnlineSession();
           alert("ルームが解散されました。");
           resetToLobby();
           return;
         }
         const nextData = snap.val();
+        if (nextData.status === "finished") {
+          clearOnlineSession();
+        }
         checkOpponentPresenceNotice(nextData);
         latestRoomData = nextData;
         if (!isRollingNow && !isItemUpdatingNow) {
@@ -2810,6 +2898,7 @@
     async function leaveRoom() {
       clearAiTimer();
       clearRollAnimTimer();
+      clearOnlineSession();
       setActionLocks({ rolling: false, itemUpdating: false });
       if (!isLocalSession() && currentRoomCode && roomListener) {
         db.ref(`chinchiro/${currentRoomCode}`).off("value", roomListener);
@@ -3716,7 +3805,6 @@
           });
           await pushLog(currentRoomCode, `${me.name} のロール: [${dice.join("-")}] → ${evalRes.name}（役確定）`);
         } else {
-          // 後行の役確定時はローカル最新状態に反映し、resolveRound で一度にDBへ書き込む
           const mergedData = Object.assign({}, data, {
             dice,
             rollsLeft: 0,
@@ -3830,6 +3918,7 @@
           logs: trimmedLogs
         });
         latestRoomData = finishedState;
+        clearOnlineSession();
         await roomRef.update({
           status: "finished",
           winner: attackerKey,
@@ -3913,6 +4002,7 @@
       }
 
       if (!currentRoomCode) return;
+      saveOnlineSession(currentRoomCode, myRoleKey, getPlayerName());
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const p1 = latestRoomData.p1;
       const p2 = latestRoomData.p2;
