@@ -1156,7 +1156,7 @@
               </div>
               <div class="row">
                 <button id="specialMagnifierBtn" class="btn-sm btn-info" onclick="useSpecialChoice('magnifier')">
-                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">敵アイテム1種判明＆+1ダメ</span>
+                  🔍 虫眼鏡<br><span style="font-size:0.65rem;">敵アイテム1種判明</span>
                 </button>
                 <button id="specialScissorsBtn" class="btn-sm btn-danger" onclick="useSpecialChoice('tail_scissors')">
                   ✂️ しっぽ切りハサミ<br><span style="font-size:0.65rem;">HP-4→ランダム獲得(強低率)</span>
@@ -1238,7 +1238,7 @@
         <ul>
           <li><strong>選択枠</strong>：<strong>強アイテムから1つ</strong>、<strong>弱アイテムから2つ</strong>（合計3つ）を選びます（<strong>ダメージ無効は1つまで</strong>）。</li>
           <li><strong>偶数・奇数サイコロ</strong>：使用したロールから<strong>3回</strong>、偶数または奇数のみになります。</li>
-          <li><strong>奪取＆しっぽ切り</strong>：敵アイテム奪取は<strong>弱アイテムのみ</strong>奪えます。しっぽ切りハサミ（HP-4）では<strong>強アイテムの出現率が低く</strong>なっています。</li>
+          <li><strong>奪取＆しっぽ切り＆虫眼鏡</strong>：敵アイテム奪取は<strong>弱アイテムのみ</strong>奪えます。しっぽ切りハサミ（HP-4）は<strong>強アイテム低確率</strong>、虫眼鏡は<strong>敵アイテム1種判明</strong>です。</li>
         </ul>
       </div>
 
@@ -1359,9 +1359,7 @@
     const MAX_HP = 20;
     const MAX_NORMAL_ITEMS_PER_ROUND = 2;
 
-    // 強アイテム（1つ選択）と 弱アイテム（2つ選択・ダメージ無効は1つまで）
     const ITEMS = {
-      // --- 強アイテム ---
       lock_item_use: {
         id: "lock_item_use",
         tier: "strong",
@@ -1402,8 +1400,6 @@
         short: "敵アイテム奪取",
         desc: "相手の「弱アイテム」のみ奪う（判明済み弱指定またはランダム弱）"
       },
-
-      // --- 弱アイテム ---
       prob_shigoro: {
         id: "prob_shigoro",
         tier: "weak",
@@ -1478,7 +1474,7 @@
         id: "magnifier",
         name: "虫眼鏡",
         short: "虫眼鏡",
-        desc: "敵のアイテム1種類わかる＆このラウンド与ダメージ+1"
+        desc: "敵のアイテム1種類わかる"
       },
       tail_scissors: {
         id: "tail_scissors",
@@ -1491,23 +1487,23 @@
     const TUTORIAL_GUIDES = [
       {
         step: "🎓 AI実践チュートリアル 1/4",
-        title: "STEP 1：光っている「⚔️ 攻め」か「🛡️ 守り」を押そう！",
-        body: "お互いHP20でスタートします。ラウンド開始前に構えを決めると、自動で次へ進みます。"
+        title: "STEP 1：構えを選んでAIと勝負しよう",
+        body: "まずは下の「⚔️ 攻め」か「🛡️ 守り」を押して、ラウンド開始前の構えを決めましょう。"
       },
       {
         step: "🎓 AI実践チュートリアル 2/4",
-        title: "STEP 2：光っている「🎲 サイコロを振る」を押そう！",
+        title: "STEP 2：サイコロを振って役を出そう",
         body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、同じ札はドロー(0ダメ)です。"
       },
       {
         step: "🎓 AI実践チュートリアル 3/4",
-        title: "STEP 3：持ち込んだ通常アイテムを使ってみよう！",
+        title: "STEP 3：持ち込んだ通常アイテムを使ってみよう",
         body: "強アイテム1つ＋弱アイテム2つで編成します（ダメージ無効は1つまで）。"
       },
       {
         step: "🎓 AI実践チュートリアル 4/4",
-        title: "STEP 4：「⭐ 特別アイテム」を使ってみよう！",
-        body: "1ターンに1回どちらか使用可能（デバフなし）。しっぽ切りハサミは強アイテムの出現率が低めです。"
+        title: "STEP 4：「⭐ 特別アイテム」を使ってみよう",
+        body: "1ターンに1回どちらか使用可能。虫眼鏡は敵のアイテム1種がわかり、しっぽ切りハサミはHP-4でランダム獲得します。"
       }
     ];
 
@@ -1532,10 +1528,11 @@
     let isRollingNow = false;
     let isItemUpdatingNow = false;
     let lockWatchdogTimer = null;
+    let rollAnimTimer = null;
 
     // ローカルAI戦 / チュートリアル戦 / サウンド状態
-    let localMode = null; // null | "ai" | "tutorial"
-    let aiDifficulty = "normal"; // "easy" | "normal" | "hard"
+    let localMode = null;
+    let aiDifficulty = "normal";
     let tutorialGuideIndex = 0;
     let aiActionTimer = null;
     let soundMuted = false;
@@ -1550,6 +1547,17 @@
     // ==========================================
     // 操作ロック安全管理（止まり防止用ウォッチドッグ）
     // ==========================================
+    function clearRollAnimTimer() {
+      if (rollAnimTimer) {
+        clearTimeout(rollAnimTimer);
+        rollAnimTimer = null;
+      }
+      [0, 1, 2].forEach(i => {
+        const el = document.getElementById(`die${i}`);
+        if (el) el.classList.remove("rolling");
+      });
+    }
+
     function setActionLocks({ rolling = null, itemUpdating = null }) {
       if (rolling !== null) isRollingNow = rolling;
       if (itemUpdating !== null) isItemUpdatingNow = itemUpdating;
@@ -1560,16 +1568,17 @@
       }
       if (isRollingNow || isItemUpdatingNow) {
         lockWatchdogTimer = setTimeout(() => {
+          clearRollAnimTimer();
           isRollingNow = false;
           isItemUpdatingNow = false;
-          if (latestRoomData) renderRoom(latestRoomData);
-        }, 4000);
+          if (latestRoomData) {
+            renderRoom(latestRoomData);
+            if (isLocalSession()) scheduleAiNextStepIfNeeded();
+          }
+        }, 2500);
       }
     }
 
-    // ==========================================
-    // 抽選ヘルパー（しっぽ切りハサミは強アイテムの出現率を低下）
-    // ==========================================
     function pickRandomItemId({ lowStrongRate = false, weakOnly = false } = {}) {
       if (weakOnly) {
         return WEAK_ITEM_IDS[Math.floor(Math.random() * WEAK_ITEM_IDS.length)];
@@ -1598,9 +1607,6 @@
       return strongCnt === 1 && weakCnt === 2 && nullifyCnt <= 1 && selectedPrepItems.length === 3;
     }
 
-    // ==========================================
-    // 効果音（Web Audio API）＆ チュートリアル完了管理
-    // ==========================================
     function loadSoundPref() {
       try {
         soundMuted = localStorage.getItem(SOUND_MUTE_KEY) === "1";
@@ -1727,7 +1733,6 @@
       return Object.assign({
         doubleAtkTurns: 0,
         usedSpecialThisRound: false,
-        magnifierBonusDmgThisRound: 0,
         normalItemsUsedThisRound: 0,
         nullifyDmg: false,
         probShigoroLeft: 0,
@@ -2061,6 +2066,7 @@
 
     function startAiSession() {
       clearAiTimer();
+      clearRollAnimTimer();
       setActionLocks({ rolling: false, itemUpdating: false });
       localMode = "ai";
       myRoleKey = "p1";
@@ -2103,6 +2109,7 @@
       markTutorialDoneAndHideBanner();
 
       clearAiTimer();
+      clearRollAnimTimer();
       setActionLocks({ rolling: false, itemUpdating: false });
       localMode = "tutorial";
       aiDifficulty = "easy";
@@ -2228,9 +2235,8 @@
         return true;
       } else {
         aiBuffs.usedSpecialThisRound = true;
-        aiBuffs.magnifierBonusDmgThisRound = 1;
         ai.buffs = aiBuffs;
-        const msg = `${ai.name} が特別アイテム【虫眼鏡】を使用！（相手アイテム1種判明＆このR与ダメ+1）`;
+        const msg = `${ai.name} が特別アイテム【虫眼鏡】を使用！（相手アイテム1種判明）`;
         data.lastBanner = msg;
         appendLocalLog(msg);
         return true;
@@ -2366,10 +2372,11 @@
         aiActionTimer = setTimeout(() => {
           aiActionTimer = null;
           if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
+          if (!latestRoomData.p2) latestRoomData.p2 = createPlayerState("ai_bot", "AI");
           latestRoomData.p2.stance = chooseAiStance(latestRoomData);
           appendLocalLog(`${latestRoomData.p2.name} が構えを決定しました。`);
 
-          if (latestRoomData.p1.stance && latestRoomData.p2.stance && latestRoomData.phase === "stance") {
+          if (latestRoomData.p1?.stance && latestRoomData.p2?.stance && latestRoomData.phase === "stance") {
             const firstKey = latestRoomData.firstPlayer || "p1";
             const firstName = latestRoomData[firstKey]?.name || "先行";
             latestRoomData.phase = "roll";
@@ -2379,7 +2386,7 @@
           }
           renderRoom(latestRoomData);
           scheduleAiNextStepIfNeeded();
-        }, 600);
+        }, 450);
         return;
       }
 
@@ -2387,18 +2394,22 @@
         aiActionTimer = setTimeout(() => {
           aiActionTimer = null;
           runLocalAiRollTurn();
-        }, 700);
+        }, 550);
       }
     }
 
     function runLocalAiRollTurn() {
       if (!isLocalSession() || !latestRoomData || latestRoomData.status !== "battle") return;
       if (latestRoomData.phase !== "roll" || latestRoomData.turnPlayer !== "p2") return;
-      if ((latestRoomData.rollsLeft ?? 0) <= 0) return;
 
       const data = latestRoomData;
       const ai = data.p2;
       const me = data.p1;
+      if (!ai || !me) return;
+
+      if ((data.rollsLeft ?? 0) <= 0) {
+        data.rollsLeft = 3;
+      }
 
       if (data.rollsLeft === 3) {
         maybeUseAiItemBeforeRoll(data);
@@ -2409,7 +2420,7 @@
       }
 
       playDiceSound();
-      const attemptNum = 4 - (data.rollsLeft || 3);
+      const attemptNum = Math.max(1, 4 - (data.rollsLeft || 3));
       const { dice, consumedBuffs, note } = generateDiceForPlayer(ai.buffs || {}, attemptNum);
       ai.buffs = consumedBuffs;
       const evalRes = evaluateDice(dice);
@@ -2442,21 +2453,20 @@
     }
 
     function calculateRoundCombat(data) {
-      const firstKey = data.firstPlayer;
+      const firstKey = data.firstPlayer || "p1";
       const secondKey = firstKey === "p1" ? "p2" : "p1";
       const firstP = data[firstKey];
       const secondP = data[secondKey];
 
-      const r1 = firstP.roundResult;
-      const r2 = secondP.roundResult;
+      const r1 = firstP?.roundResult || evaluateDice(data.dice || [1, 1, 1]);
+      const r2 = secondP?.roundResult || evaluateDice(data.dice || [1, 1, 1]);
 
-      const p1Buffs = normalizeBuffs(firstP.buffs);
-      const p2Buffs = normalizeBuffs(secondP.buffs);
+      const p1Buffs = normalizeBuffs(firstP?.buffs);
+      const p2Buffs = normalizeBuffs(secondP?.buffs);
 
       const resetCommonBuffs = () => {
         [p1Buffs, p2Buffs].forEach((b) => {
           b.usedSpecialThisRound = false;
-          b.magnifierBonusDmgThisRound = 0;
           b.normalItemsUsedThisRound = 0;
           b.pinRisk3xNext = false;
           b.itemUseLockedThisRound = false;
@@ -2515,8 +2525,8 @@
       const defenderKey = firstWins ? secondKey : firstKey;
       const atkP = data[attackerKey];
       const defP = data[defenderKey];
-      const atkRes = atkP.roundResult;
-      const defRes = defP.roundResult;
+      const atkRes = atkP.roundResult || r1;
+      const defRes = defP.roundResult || r2;
 
       const atkBuffs = attackerKey === "p1" ? p1Buffs : p2Buffs;
       const defBuffs = defenderKey === "p1" ? p1Buffs : p2Buffs;
@@ -2534,10 +2544,6 @@
         } else {
           dmg = atkRes.baseDmg;
         }
-      }
-
-      if (!atkRes.isNoRole && !atkRes.isHifumi && (atkBuffs.magnifierBonusDmgThisRound || 0) > 0) {
-        dmg += atkBuffs.magnifierBonusDmgThisRound;
       }
 
       if (defRes.isHifumi) dmg *= 2;
@@ -2590,7 +2596,7 @@
       if (outcome === "draw") {
         const resultMsg = `🤝 ドロー！同じ札（${data.firstPlayer === "p1" ? data.p1.roundResult.name : data.p2.roundResult.name}）のため 0 ダメージ！`;
         appendLocalLog(`【ラウンド${data.round}結果】${resultMsg}`);
-        data.round += 1;
+        data.round = (data.round || 1) + 1;
         data.firstPlayer = secondKey;
         data.turnPlayer = secondKey;
         data.phase = "stance";
@@ -2634,7 +2640,7 @@
         return;
       }
 
-      data.round += 1;
+      data.round = (data.round || 1) + 1;
       data.firstPlayer = secondKey;
       data.turnPlayer = secondKey;
       data.phase = "stance";
@@ -2879,6 +2885,7 @@
     function enterRoom(code) {
       localMode = null;
       clearAiTimer();
+      clearRollAnimTimer();
       setActionLocks({ rolling: false, itemUpdating: false });
       currentRoomCode = code;
       selectedPrepItems = [];
@@ -2901,7 +2908,9 @@
         const nextData = snap.val();
         checkOpponentPresenceNotice(nextData);
         latestRoomData = nextData;
-        renderRoom(latestRoomData);
+        if (!isRollingNow && !isItemUpdatingNow) {
+          renderRoom(latestRoomData);
+        }
       });
 
       listenYaji(code);
@@ -2991,6 +3000,7 @@
 
     async function leaveRoom() {
       clearAiTimer();
+      clearRollAnimTimer();
       setActionLocks({ rolling: false, itemUpdating: false });
       if (!isLocalSession() && currentRoomCode && roomListener) {
         db.ref(`chinchiro/${currentRoomCode}`).off("value", roomListener);
@@ -3003,6 +3013,7 @@
 
     function resetToLobby() {
       clearAiTimer();
+      clearRollAnimTimer();
       setActionLocks({ rolling: false, itemUpdating: false });
       localMode = null;
       currentRoomCode = null;
@@ -3170,7 +3181,7 @@
     }
 
     // ==========================================
-    // 8. 特別アイテム（1ターンに1回どちらか使用可・デバフ廃止）＆ 奪取（弱のみ）
+    // 8. 特別アイテム ＆ 奪取（弱のみ）
     // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
@@ -3207,10 +3218,9 @@
           const unrevealed = oppItemsList.filter(it => !revealedOppSlotIds.includes(it.slotId));
 
           myBuffs.usedSpecialThisRound = true;
-          myBuffs.magnifierBonusDmgThisRound = (myBuffs.magnifierBonusDmgThisRound || 0) + 1;
 
           if (unrevealed.length === 0) {
-            bannerMsg += `（${opp.name} のアイテムはすべて判明済み！このラウンド与ダメージ+1！）`;
+            bannerMsg += `（${opp.name} のアイテムはすべて判明済み！）`;
           } else {
             const knownItemIds = new Set(
               oppItemsList
@@ -3224,7 +3234,7 @@
             revealedOppSlotIds = [...revealedOppSlotIds, pick.slotId];
             const itemDef = ITEMS[pick.itemId];
             const itemName = itemDef ? itemDef.short : pick.itemId;
-            bannerMsg += `（${opp.name} の所持アイテム【${itemName}】が判明＆このラウンド与ダメージ+1！）`;
+            bannerMsg += `（${opp.name} の所持アイテム【${itemName}】が判明！）`;
           }
         } else if (choiceId === "tail_scissors") {
           if (newHp <= 4) {
@@ -3674,14 +3684,14 @@
     }
 
     // ==========================================
-    // 9. チンチロ進行（開始前同時構え選択・ロール・ダメージ計算）
+    // 9. チンチロ進行（止まりにくくしたロール＆勝敗解決）
     // ==========================================
     async function selectStance(stance) {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       if (latestRoomData.phase !== "stance") return;
 
       const me = latestRoomData[myRoleKey];
-      if (me?.stance) return;
+      if (!me || me.stance) return;
 
       playTone(620, 0.09, "triangle");
       myRollAttemptCount = 0;
@@ -3816,17 +3826,25 @@
       if (isRollingNow || isItemUpdatingNow) return;
       if (isSpectator() || !latestRoomData || latestRoomData.turnPlayer !== myRoleKey) return;
       if (latestRoomData.phase !== "roll") return;
-      if ((latestRoomData.rollsLeft ?? 0) <= 0) return;
 
       setActionLocks({ rolling: true });
       const rollBtn = document.getElementById("rollBtn");
-      rollBtn.disabled = true;
+      if (rollBtn) rollBtn.disabled = true;
       playDiceSound();
 
       try {
-        [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.add("rolling"));
-        await new Promise(r => setTimeout(r, 320));
-        [0, 1, 2].forEach(i => document.getElementById(`die${i}`).classList.remove("rolling"));
+        [0, 1, 2].forEach(i => {
+          const dieEl = document.getElementById(`die${i}`);
+          if (dieEl) dieEl.classList.add("rolling");
+        });
+
+        await new Promise(resolve => {
+          rollAnimTimer = setTimeout(() => {
+            rollAnimTimer = null;
+            clearRollAnimTimer();
+            resolve();
+          }, 220);
+        });
 
         const data = latestRoomData;
         if (!data || data.phase !== "roll" || data.turnPlayer !== myRoleKey) return;
@@ -3834,11 +3852,13 @@
         const me = data[myRoleKey];
         const oppKey = myRoleKey === "p1" ? "p2" : "p1";
         const opp = data[oppKey];
+        if (!me || !opp) return;
 
+        const currentRollsLeft = (Number(data.rollsLeft) || 0) <= 0 ? 3 : Number(data.rollsLeft);
         myRollAttemptCount += 1;
         const { dice, consumedBuffs, note } = generateDiceForPlayer(me.buffs || {}, myRollAttemptCount);
         const evalRes = evaluateDice(dice);
-        const nextRollsLeft = Math.max(0, (data.rollsLeft || 1) - 1);
+        const nextRollsLeft = Math.max(0, currentRollsLeft - 1);
         const canReRoll = evalRes.isNoRole && nextRollsLeft > 0;
 
         if (localMode === "tutorial" && tutorialGuideIndex === 1) {
@@ -3898,6 +3918,15 @@
           });
           await pushLog(currentRoomCode, `${me.name} のロール: [${dice.join("-")}] → ${evalRes.name}（役確定）`);
         } else {
+          // 既に保持している最新データに自分の確定出目を反映し、追加のDB再取得待ちを減らして次ラウンドへ進める
+          const mergedData = Object.assign({}, data, {
+            dice,
+            rollsLeft: 0,
+            [myRoleKey]: Object.assign({}, me, {
+              buffs: consumedBuffs,
+              roundResult: evalRes
+            })
+          });
           await roomRef.update({
             [`${myRoleKey}/buffs`]: consumedBuffs,
             [`${myRoleKey}/roundResult`]: evalRes,
@@ -3905,13 +3934,20 @@
             rollsLeft: 0
           });
           await pushLog(currentRoomCode, `${me.name} のロール: [${dice.join("-")}] → ${evalRes.name}（役確定）`);
-          const freshSnap = await roomRef.once("value");
-          await resolveRound(freshSnap.val());
+          await resolveRound(mergedData);
+        }
+      } catch (err) {
+        console.error("rollDice error:", err);
+        if (latestRoomData && !isLocalSession() && currentRoomCode) {
+          const snap = await db.ref(`chinchiro/${currentRoomCode}`).once("value").catch(() => null);
+          if (snap && snap.exists()) latestRoomData = snap.val();
         }
       } finally {
+        clearRollAnimTimer();
         setActionLocks({ rolling: false });
         if (latestRoomData) {
           renderRoom(latestRoomData);
+          if (isLocalSession()) scheduleAiNextStepIfNeeded();
         }
       }
     }
@@ -3924,12 +3960,10 @@
       const nextFirst = secondKey;
 
       if (outcome === "draw") {
-        const drawRoleName = data.firstPlayer === "p1" ? data.p1.roundResult.name : data.p2.roundResult.name;
-        const resultMsg = `🤝 ドロー！同じ札（${drawRoleName}）のため 0 ダメージ！`;
-        await pushLog(currentRoomCode, `【ラウンド${data.round}結果】${resultMsg}`);
-
-        await roomRef.update({
-          round: data.round + 1,
+        const drawRoleName = data.firstPlayer === "p1" ? data.p1?.roundResult?.name : data.p2?.roundResult?.name;
+        const resultMsg = `🤝 ドロー！同じ札（${drawRoleName || "同じ役"}）のため 0 ダメージ！`;
+        const nextState = {
+          round: (data.round || 1) + 1,
           firstPlayer: nextFirst,
           turnPlayer: nextFirst,
           phase: "stance",
@@ -3941,20 +3975,21 @@
           "p2/buffs": p2Buffs,
           "p2/stance": null,
           "p2/roundResult": null
-        });
+        };
+        await roomRef.update(nextState);
+        await pushLog(currentRoomCode, `【ラウンド${data.round || 1}結果】${resultMsg}`);
         return;
       }
 
-      const nextDefHp = Math.max(0, defP.hp - finalDamage);
+      const nextDefHp = Math.max(0, (defP?.hp ?? MAX_HP) - finalDamage);
       const actionTypeLabel = res.firstWins ? "攻撃" : "反撃";
-      const resultMsg = `${atkP.name} の${actionTypeLabel}！ ${defP.name} に ${finalDamage} ダメージ！${extraLog}`;
-      await pushLog(currentRoomCode, `【ラウンド${data.round}結果】${resultMsg}`);
+      const resultMsg = `${atkP?.name || "勝者"} の${actionTypeLabel}！ ${defP?.name || "相手"} に ${finalDamage} ダメージ！${extraLog}`;
 
       const fxPayload = {
-        id: `round_${data.round}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: `round_${data.round || 1}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type: res.firstWins ? "attack" : "counter",
-        attackerName: atkP.name,
-        defenderName: defP.name,
+        attackerName: atkP?.name || "勝者",
+        defenderName: defP?.name || "相手",
         damage: finalDamage,
         createdAt: Date.now()
       };
@@ -3963,17 +3998,18 @@
         await roomRef.update({
           status: "finished",
           winner: attackerKey,
-          lastBanner: `🏆 決着！ ${atkP.name} の勝利！`,
+          lastBanner: `🏆 決着！ ${atkP?.name || "勝者"} の勝利！`,
           lastFx: fxPayload,
           "p1/buffs": p1Buffs,
           "p2/buffs": p2Buffs,
           [`${defenderKey}/hp`]: 0
         });
+        await pushLog(currentRoomCode, `【ラウンド${data.round || 1}結果】${resultMsg}`);
         return;
       }
 
       await roomRef.update({
-        round: data.round + 1,
+        round: (data.round || 1) + 1,
         firstPlayer: nextFirst,
         turnPlayer: nextFirst,
         phase: "stance",
@@ -3988,11 +4024,13 @@
         "p2/roundResult": null,
         [`${defenderKey}/hp`]: nextDefHp
       });
+      await pushLog(currentRoomCode, `【ラウンド${data.round || 1}結果】${resultMsg}`);
     }
 
     async function rematchReset() {
       if (isSpectator() || !latestRoomData) return;
       clearAiTimer();
+      clearRollAnimTimer();
       setActionLocks({ rolling: false, itemUpdating: false });
       selectedPrepItems = [];
       myRollAttemptCount = 0;
@@ -4381,9 +4419,6 @@
       }
       if ((buffs.lockedItemSlotsThisTurn || []).length > 0) {
         tags.push({ cls: "debuff", text: `🔒${buffs.lockedItemSlotsThisTurn.length}つ使用不可(1T)` });
-      }
-      if ((buffs.magnifierBonusDmgThisRound || 0) > 0) {
-        tags.push({ cls: "", text: `🔍与ダメ+${buffs.magnifierBonusDmgThisRound}` });
       }
       if (buffs.doubleAtkTurns > 0) tags.push({ cls: "", text: `🔥攻撃2倍(先行残${buffs.doubleAtkTurns}R)` });
       if (buffs.nullifyDmg) tags.push({ cls: "", text: "🛡️ダメ無効" });
