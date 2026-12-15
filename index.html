@@ -196,7 +196,6 @@
       display: none !important;
     }
 
-    /* モード三択タブ */
     .mode-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -250,7 +249,6 @@
       margin-top: 8px;
     }
 
-    /* 画面を横切る野次（弾幕レイヤー） */
     #yajiStage {
       position: fixed;
       inset: 0;
@@ -288,7 +286,6 @@
       100% { transform: translateX(calc(-100vw - 120%)); }
     }
 
-    /* 攻撃・反撃・ダメージ表記エフェクトオーバーレイ */
     #combatFxOverlay {
       position: fixed;
       inset: 0;
@@ -423,7 +420,6 @@
       80% { transform: translate(5px, 3px); }
     }
 
-    /* ステータスバー */
     .status-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -510,7 +506,6 @@
       color: #fca5a5;
     }
 
-    /* サイコロ表示 */
     .dice-arena {
       text-align: center;
       padding: 14px 12px;
@@ -574,7 +569,6 @@
       min-height: 1.6em;
     }
 
-    /* アイテム選択 & 使用 */
     .item-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -667,7 +661,6 @@
       margin-top: 8px;
     }
 
-    /* 見やすい虫眼鏡カードUI */
     .scout-panel {
       margin-top: 10px;
       padding: 11px 12px;
@@ -730,7 +723,6 @@
       color: #cbd5e1;
     }
 
-    /* ログ & バナー */
     .log-box {
       max-height: 165px;
       overflow-y: auto;
@@ -765,7 +757,6 @@
       text-align: center;
     }
 
-    /* AI対戦用 チュートリアルガイドバー */
     .tut-guide-card {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(30, 58, 138, 0.35));
       border: 1.5px solid rgba(52, 211, 153, 0.65);
@@ -801,7 +792,6 @@
       margin-bottom: 4px;
     }
 
-    /* ルール解説カード */
     .rule-box {
       background: #0b1120;
       border: 1px solid rgba(148, 163, 184, 0.22);
@@ -827,7 +817,6 @@
       margin-bottom: 4px;
     }
 
-    /* モーダル */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -869,10 +858,7 @@
   </style>
 </head>
 <body>
-  <!-- 野次が画面を横切るアニメーション用レイヤー -->
   <div id="yajiStage" aria-hidden="true"></div>
-
-  <!-- 攻撃・反撃・ダメージ表記エフェクトレイヤー -->
   <div id="combatFxOverlay" aria-hidden="true"></div>
 
   <div class="container" id="mainContainer">
@@ -887,12 +873,10 @@
       </div>
     </header>
 
-    <!-- 接続ステータス -->
     <div id="connStatus" style="font-size:0.78rem; color:var(--muted); margin-bottom:8px; text-align:right;">
       Firebase接続中...
     </div>
 
-    <!-- 初心者向けAI実践チュートリアル誘導カード（1回でもやったら消える） -->
     <div id="tutorialBannerCard" class="tutorial-banner-card">
       <div>
         <div style="font-size:0.88rem; font-weight:800; color:#6ee7b7;">AIと戦いながら学ぶ実践チュートリアル</div>
@@ -901,7 +885,6 @@
       <button class="btn-sm btn-success" style="flex:0 0 auto;" onclick="startTutorialBattle()">戦って学ぶ</button>
     </div>
 
-    <!-- 画面1: ロビー（カスタムマッチ / 知らない人とマッチング / AIと対戦） -->
     <section id="lobbySection" class="card">
       <h2>対戦モードを選択</h2>
       <label style="font-size:0.85rem; color:var(--muted);">あなたの名前（観戦時の表示名にもなります）</label>
@@ -919,7 +902,6 @@
         </button>
       </div>
 
-      <!-- ① カスタムマッチパネル -->
       <div id="customMatchPanel">
         <button class="btn-primary" style="width:100%; margin-bottom:14px;" onclick="createRoom()">
           新しくルームを作成する（4桁コード発行）
@@ -935,7 +917,6 @@
         </div>
       </div>
 
-      <!-- ② 知らない人とマッチングパネル -->
       <div id="randomMatchPanel" class="hidden">
         <div id="randomIdleBox">
           <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
@@ -959,7 +940,6 @@
         </div>
       </div>
 
-      <!-- ③ AIと対戦パネル（弱・中・強選択可能） -->
       <div id="aiMatchPanel" class="hidden">
         <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
           通信不要で1人でも遊べるAI対戦です。AIの強さを選んでアイテム準備へ進みます。
@@ -983,7 +963,6 @@
       </div>
     </section>
 
-    <!-- 画面2: 準備フェーズ（強1つ＋弱2つのアイテム選択・準備完了） -->
     <section id="prepSection" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">ルーム: <span id="prepRoomCode" style="letter-spacing:3px; color:#fff;">----</span></h2>
@@ -1023,7 +1002,6 @@
       </div>
     </section>
 
-    <!-- 画面3: バトル / AI対戦 / チュートリアル / 観戦フェーズ -->
     <section id="battleSection" class="hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span style="font-size:0.85rem; color:var(--muted);">
@@ -1034,7 +1012,6 @@
         <button class="btn-sm btn-danger" onclick="leaveRoom()">退出</button>
       </div>
 
-      <!-- チュートリアル進行ガイドカード（AI実践チュートリアル中のみ表示） -->
       <div id="tutorialGuideCard" class="tut-guide-card hidden">
         <div class="tut-guide-top">
           <span id="tutGuideStepLabel" class="tut-guide-step">🎓 チュートリアル 1/4</span>
@@ -1049,10 +1026,8 @@
         </div>
       </div>
 
-      <!-- 効果発動バナー -->
       <div id="effectBanner" class="effect-banner hidden"></div>
 
-      <!-- 双方のHP・ステータス -->
       <div class="status-grid">
         <div id="leftBox" class="player-box">
           <div class="player-name">
@@ -1075,7 +1050,6 @@
         </div>
       </div>
 
-      <!-- サイコロアリーナ -->
       <div class="dice-arena">
         <div id="phasePill" class="phase-pill">フェーズ</div>
         <div id="turnPrompt" style="font-size:0.94rem; font-weight:800; margin-bottom:4px;">待機中...</div>
@@ -1091,7 +1065,6 @@
         <div style="font-size:0.8rem; color:var(--muted);" id="rollCountInfo">残り振り直し: -</div>
       </div>
 
-      <!-- 操作コントロール（プレイヤー用） -->
       <div id="actionCard" class="card">
         <div id="stanceControls" class="hidden">
           <div id="stancePromptText" style="font-size:0.88rem; font-weight:800; margin-bottom:8px; text-align:center;">
@@ -1132,7 +1105,6 @@
           </div>
           <div id="battleItemBtns" class="battle-items"></div>
 
-          <!-- 敵アイテム奪取の指定奪取ピッカー（わかった弱アイテムがある場合のみ表示） -->
           <div id="targetedStealPicker" class="steal-picker hidden">
             <div style="font-size:0.84rem; font-weight:900; color:#fde047;">
               🎯 敵アイテム奪取：奪い方を選択（弱アイテムのみ）
@@ -1144,7 +1116,6 @@
             <button class="btn-sm" style="width:100%; margin-top:8px;" onclick="cancelTargetedSteal()">キャンセル</button>
           </div>
 
-          <!-- 特別ボタン（1ターンに1回どちらか使用可能・通常回数制限の対象外・デバフなし） -->
           <div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <button id="specialToggleBtn" class="btn-special" style="width:100%; font-size:0.88rem; padding:9px 10px;" onclick="toggleSpecialMenu()">
               ⭐ 特別アイテム（1Rに1回どちらか使用可 / 通常回数外）
@@ -1165,7 +1136,6 @@
             </div>
           </div>
 
-          <!-- 見やすい虫眼鏡カードUI -->
           <div id="scoutPanel" class="scout-panel hidden">
             <div class="scout-header">
               <span>🔍 虫眼鏡 鑑定カード</span>
@@ -1176,7 +1146,6 @@
         </div>
       </div>
 
-      <!-- 野次送信カード（オンラインPvP時のみ表示） -->
       <div id="yajiCard" class="card" style="border-color:rgba(168, 85, 247, 0.5);">
         <h2 style="color:#d8b4fe;">📣 画面に野次を飛ばす</h2>
         <div class="row" style="margin-bottom:8px;">
@@ -1190,7 +1159,6 @@
         </div>
       </div>
 
-      <!-- バトルログ -->
       <div class="card">
         <h2>バトルログ</h2>
         <div id="battleLog" class="log-box"></div>
@@ -1198,7 +1166,6 @@
     </section>
   </div>
 
-  <!-- 分かりやすいルール解説モーダル -->
   <div id="rulesModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('rulesModal',false)">
     <div class="modal-content">
       <h2 style="margin-top:0; color:var(--accent);">📖 チンチロバトル PvP &amp; AI ルール解説</h2>
@@ -1246,7 +1213,6 @@
     </div>
   </div>
 
-  <!-- 管理者モーダル -->
   <div id="adminModal" class="modal-backdrop hidden" onclick="if(event.target===this)toggleModal('adminModal',false)">
     <div class="modal-content admin-panel">
       <h2 style="margin-top:0; color:var(--danger);">🔐 管理者専用パネル</h2>
@@ -1329,15 +1295,11 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (Compat v10) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    // ==========================================
-    // 1. Firebase 初期設定 & 定数・アイテム定義
-    // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyA075qgcAL8d5R_0t9yHwqExhQVA7Z4UCY",
       authDomain: "tintiro-5593d.firebaseapp.com",
@@ -1360,154 +1322,36 @@
     const MAX_NORMAL_ITEMS_PER_ROUND = 2;
 
     const ITEMS = {
-      lock_item_use: {
-        id: "lock_item_use",
-        tier: "strong",
-        maxSelect: 1,
-        name: "🔥 アイテム使用不可",
-        short: "アイテム使用不可",
-        desc: "相手の通常アイテム使用を封じる（1R）"
-      },
-      lock_two_items_1t: {
-        id: "lock_two_items_1t",
-        tier: "strong",
-        maxSelect: 1,
-        name: "🔥 アイテム2つ使用不可（1ターン）",
-        short: "2つ使用不可(1T)",
-        desc: "相手のアイテム2つの使用を1ターン封じる"
-      },
-      heal_8: {
-        id: "heal_8",
-        tier: "strong",
-        maxSelect: 1,
-        name: "🔥 HP8回復",
-        short: "HP8回復",
-        desc: "即座に自分のHPを8回復する（最大20）"
-      },
-      drain_4: {
-        id: "drain_4",
-        tier: "strong",
-        maxSelect: 1,
-        name: "🔥 HP4吸収",
-        short: "HP4吸収",
-        desc: "相手のHPを4減らし、自分のHPを4回復する"
-      },
-      steal_item: {
-        id: "steal_item",
-        tier: "strong",
-        maxSelect: 1,
-        name: "🔥 敵アイテム奪取（弱のみ）",
-        short: "敵アイテム奪取",
-        desc: "相手の「弱アイテム」のみ奪う（判明済み弱指定またはランダム弱）"
-      },
-      prob_shigoro: {
-        id: "prob_shigoro",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 確率ジゴロ（2回強化）",
-        short: "確率ジゴロ(2回)",
-        desc: "2回のロールでシゴロ(456)が出る確率が大幅アップ(約45%)"
-      },
-      force_hifumi: {
-        id: "force_hifumi",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 強制ヒフミ50%（相手に付与）",
-        short: "相手へ強制ヒフミ",
-        desc: "相手の次のロール出目が50%の確率で1・2・3になる"
-      },
-      nullify_dmg: {
-        id: "nullify_dmg",
-        tier: "weak",
-        maxSelect: 1,
-        name: "🌱 ダメージ無効（1つまで）",
-        short: "ダメ無効",
-        desc: "次に相手から受けるダメージを1回だけ0にする（持ち込み1つまで）"
-      },
-      double_atk: {
-        id: "double_atk",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 攻撃力2倍（2T・先行消費）",
-        short: "攻撃2倍(2T)",
-        desc: "自分が先行の2ターンの間、与えるダメージが2倍になる"
-      },
-      even_dice: {
-        id: "even_dice",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 偶数サイコロ（3回）",
-        short: "偶数ダイス(3回)",
-        desc: "3回のロールの出目が2・4・6のみになる"
-      },
-      odd_dice: {
-        id: "odd_dice",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 奇数サイコロ（3回）",
-        short: "奇数ダイス(3回)",
-        desc: "3回のロールの出目が1・3・5のみになる"
-      },
-      extra_rolls: {
-        id: "extra_rolls",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 振り直し+2回",
-        short: "振直+2回",
-        desc: "自分のロール中に残り振り直し回数を+2回追加する"
-      },
-      pin_risk_3x: {
-        id: "pin_risk_3x",
-        tier: "weak",
-        maxSelect: 2,
-        name: "🌱 被ダメ3倍＆ピンゾロ65%",
-        short: "ピン65%/被3倍",
-        desc: "次のロールで65%ピンゾロになるが、被ダメージが3倍になる"
-      }
+      lock_item_use: { id: "lock_item_use", tier: "strong", maxSelect: 1, name: "🔥 アイテム使用不可", short: "アイテム使用不可", desc: "相手の通常アイテム使用を封じる（1R）" },
+      lock_two_items_1t: { id: "lock_two_items_1t", tier: "strong", maxSelect: 1, name: "🔥 アイテム2つ使用不可（1ターン）", short: "2つ使用不可(1T)", desc: "相手のアイテム2つの使用を1ターン封じる" },
+      heal_8: { id: "heal_8", tier: "strong", maxSelect: 1, name: "🔥 HP8回復", short: "HP8回復", desc: "即座に自分のHPを8回復する（最大20）" },
+      drain_4: { id: "drain_4", tier: "strong", maxSelect: 1, name: "🔥 HP4吸収", short: "HP4吸収", desc: "相手のHPを4減らし、自分のHPを4回復する" },
+      steal_item: { id: "steal_item", tier: "strong", maxSelect: 1, name: "🔥 敵アイテム奪取（弱のみ）", short: "敵アイテム奪取", desc: "相手の「弱アイテム」のみ奪う（判明済み弱指定またはランダム弱）" },
+      prob_shigoro: { id: "prob_shigoro", tier: "weak", maxSelect: 2, name: "🌱 確率ジゴロ（2回強化）", short: "確率ジゴロ(2回)", desc: "2回のロールでシゴロ(456)が出る確率が大幅アップ(約45%)" },
+      force_hifumi: { id: "force_hifumi", tier: "weak", maxSelect: 2, name: "🌱 強制ヒフミ50%（相手に付与）", short: "相手へ強制ヒフミ", desc: "相手の次のロール出目が50%の確率で1・2・3になる" },
+      nullify_dmg: { id: "nullify_dmg", tier: "weak", maxSelect: 1, name: "🌱 ダメージ無効（1つまで）", short: "ダメ無効", desc: "次に相手から受けるダメージを1回だけ0にする（持ち込み1つまで）" },
+      double_atk: { id: "double_atk", tier: "weak", maxSelect: 2, name: "🌱 攻撃力2倍（2T・先行消費）", short: "攻撃2倍(2T)", desc: "自分が先行の2ターンの間、与えるダメージが2倍になる" },
+      even_dice: { id: "even_dice", tier: "weak", maxSelect: 2, name: "🌱 偶数サイコロ（3回）", short: "偶数ダイス(3回)", desc: "3回のロールの出目が2・4・6のみになる" },
+      odd_dice: { id: "odd_dice", tier: "weak", maxSelect: 2, name: "🌱 奇数サイコロ（3回）", short: "奇数ダイス(3回)", desc: "3回のロールの出目が1・3・5のみになる" },
+      extra_rolls: { id: "extra_rolls", tier: "weak", maxSelect: 2, name: "🌱 振り直し+2回", short: "振直+2回", desc: "自分のロール中に残り振り直し回数を+2回追加する" },
+      pin_risk_3x: { id: "pin_risk_3x", tier: "weak", maxSelect: 2, name: "🌱 被ダメ3倍＆ピンゾロ65%", short: "ピン65%/被3倍", desc: "次のロールで65%ピンゾロになるが、被ダメージが3倍になる" }
     };
 
     const STRONG_ITEM_IDS = Object.values(ITEMS).filter(i => i.tier === "strong").map(i => i.id);
     const WEAK_ITEM_IDS = Object.values(ITEMS).filter(i => i.tier === "weak").map(i => i.id);
 
     const SPECIAL_ITEMS = {
-      magnifier: {
-        id: "magnifier",
-        name: "虫眼鏡",
-        short: "虫眼鏡",
-        desc: "敵のアイテム1種類わかる"
-      },
-      tail_scissors: {
-        id: "tail_scissors",
-        name: "しっぽ切りハサミ",
-        short: "しっぽ切りハサミ",
-        desc: "HP4消費するとアイテムをランダムに得る（強アイテム低確率）"
-      }
+      magnifier: { id: "magnifier", name: "虫眼鏡", short: "虫眼鏡", desc: "敵のアイテム1種類わかる" },
+      tail_scissors: { id: "tail_scissors", name: "しっぽ切りハサミ", short: "しっぽ切りハサミ", desc: "HP4消費するとアイテムをランダムに得る（強アイテム低確率）" }
     };
 
     const TUTORIAL_GUIDES = [
-      {
-        step: "🎓 AI実践チュートリアル 1/4",
-        title: "STEP 1：構えを選んでAIと勝負しよう",
-        body: "まずは下の「⚔️ 攻め」か「🛡️ 守り」を押して、ラウンド開始前の構えを決めましょう。"
-      },
-      {
-        step: "🎓 AI実践チュートリアル 2/4",
-        title: "STEP 2：サイコロを振って役を出そう",
-        body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、同じ札はドロー(0ダメ)です。"
-      },
-      {
-        step: "🎓 AI実践チュートリアル 3/4",
-        title: "STEP 3：持ち込んだ通常アイテムを使ってみよう",
-        body: "強アイテム1つ＋弱アイテム2つで編成します（ダメージ無効は1つまで）。"
-      },
-      {
-        step: "🎓 AI実践チュートリアル 4/4",
-        title: "STEP 4：「⭐ 特別アイテム」を使ってみよう",
-        body: "1ターンに1回どちらか使用可能。虫眼鏡は敵のアイテム1種がわかり、しっぽ切りハサミはHP-4でランダム獲得します。"
-      }
+      { step: "🎓 AI実践チュートリアル 1/4", title: "STEP 1：構えを選んでAIと勝負しよう", body: "まずは下の「⚔️ 攻め」か「🛡️ 守り」を押して、ラウンド開始前の構えを決めましょう。" },
+      { step: "🎓 AI実践チュートリアル 2/4", title: "STEP 2：サイコロを振って役を出そう", body: "ピンゾロ(5)＞アラシ(3)＞シゴロ(2)＞普通の目(1)の順で強く、同じ札はドロー(0ダメ)です。" },
+      { step: "🎓 AI実践チュートリアル 3/4", title: "STEP 3：持ち込んだ通常アイテムを使ってみよう", body: "強アイテム1つ＋弱アイテム2つで編成します（ダメージ無効は1つまで）。" },
+      { step: "🎓 AI実践チュートリアル 4/4", title: "STEP 4：「⭐ 特別アイテム」を使ってみよう", body: "1ターンに1回どちらか使用可能。虫眼鏡は敵のアイテム1種がわかり、しっぽ切りハサミはHP-4でランダム獲得します。" }
     ];
 
-    // アプリ状態
     let currentUser = null;
     let isAdmin = false;
     let currentRoomCode = null;
@@ -1530,7 +1374,6 @@
     let lockWatchdogTimer = null;
     let rollAnimTimer = null;
 
-    // ローカルAI戦 / チュートリアル戦 / サウンド状態
     let localMode = null;
     let aiDifficulty = "normal";
     let tutorialGuideIndex = 0;
@@ -1544,9 +1387,6 @@
       dice: [1, 1, 1]
     };
 
-    // ==========================================
-    // 操作ロック安全管理（止まり防止用ウォッチドッグ）
-    // ==========================================
     function clearRollAnimTimer() {
       if (rollAnimTimer) {
         clearTimeout(rollAnimTimer);
@@ -1575,7 +1415,7 @@
             renderRoom(latestRoomData);
             if (isLocalSession()) scheduleAiNextStepIfNeeded();
           }
-        }, 2500);
+        }, 1800);
       }
     }
 
@@ -1689,9 +1529,6 @@
       }
     }
 
-    // ==========================================
-    // 2. 認証・初期化
-    // ==========================================
     loadSoundPref();
     syncTutorialBannerVisibility();
     loadLocalCheat();
@@ -1755,9 +1592,6 @@
       }
     }
 
-    // ==========================================
-    // 3. 攻撃・反撃・ダメージ表記エフェクト演出
-    // ==========================================
     function triggerCombatFx(fx) {
       if (!fx || !fx.id || fx.id === lastShownFxId) return;
       lastShownFxId = fx.id;
@@ -1794,9 +1628,6 @@
       }, 1550);
     }
 
-    // ==========================================
-    // 4. 管理者専用機能（localStorage保存・相手非共有）
-    // ==========================================
     function loadLocalCheat() {
       try {
         const raw = localStorage.getItem(LOCAL_CHEAT_KEY);
@@ -2009,9 +1840,6 @@
       toggleModal("adminModal", false);
     }
 
-    // ==========================================
-    // 5. マッチングモード切替・AI戦（弱・中・強）・AIチュートリアル
-    // ==========================================
     function switchLobbyMode(mode) {
       document.getElementById("tabCustomBtn").classList.toggle("active", mode === "custom");
       document.getElementById("tabRandomBtn").classList.toggle("active", mode === "random");
@@ -2043,12 +1871,8 @@
     }
 
     function buildAiItemsByDifficulty(diff) {
-      const strongPool = diff === "easy"
-        ? ["heal_8", "steal_item", "lock_item_use"]
-        : STRONG_ITEM_IDS;
-      const weakPool = diff === "easy"
-        ? ["even_dice", "odd_dice", "prob_shigoro", "extra_rolls"]
-        : WEAK_ITEM_IDS;
+      const strongPool = diff === "easy" ? ["heal_8", "steal_item", "lock_item_use"] : STRONG_ITEM_IDS;
+      const weakPool = diff === "easy" ? ["even_dice", "odd_dice", "prob_shigoro", "extra_rolls"] : WEAK_ITEM_IDS;
 
       const sId = strongPool[Math.floor(Math.random() * strongPool.length)];
       const w1 = weakPool[Math.floor(Math.random() * weakPool.length)];
@@ -2124,10 +1948,7 @@
       tutorialGuideIndex = 0;
 
       const starterIds = ["steal_item", "nullify_dmg", "even_dice"];
-      const myStarterSlots = starterIds.map((itemId, idx) => ({
-        slotId: `tut_my_${idx}`,
-        itemId
-      }));
+      const myStarterSlots = starterIds.map((itemId, idx) => ({ slotId: `tut_my_${idx}`, itemId }));
       const aiStarterSlots = [
         { slotId: "tut_ai_0", itemId: "heal_8" },
         { slotId: "tut_ai_1", itemId: "prob_shigoro" },
@@ -2200,9 +2021,7 @@
     function chooseAiStance(data) {
       const ai = data.p2;
       if (!ai) return "attack";
-      if (aiDifficulty === "easy") {
-        return Math.random() < 0.5 ? "attack" : "defend";
-      }
+      if (aiDifficulty === "easy") return Math.random() < 0.5 ? "attack" : "defend";
       if (aiDifficulty === "hard") {
         if (ai.hp <= 7) return "defend";
         return Math.random() < 0.68 ? "attack" : "defend";
@@ -2252,9 +2071,7 @@
 
       const aiBuffs = normalizeBuffs(ai.buffs);
       if (aiBuffs.itemUseLockedThisRound) return false;
-      if ((aiBuffs.normalItemsUsedThisRound || 0) >= MAX_NORMAL_ITEMS_PER_ROUND) {
-        return false;
-      }
+      if ((aiBuffs.normalItemsUsedThisRound || 0) >= MAX_NORMAL_ITEMS_PER_ROUND) return false;
 
       const lockedSet = new Set(aiBuffs.lockedItemSlotsThisTurn || []);
       const used = { ...(ai.usedItems || {}) };
@@ -2407,9 +2224,7 @@
       const me = data.p1;
       if (!ai || !me) return;
 
-      if ((data.rollsLeft ?? 0) <= 0) {
-        data.rollsLeft = 3;
-      }
+      if ((data.rollsLeft ?? 0) <= 0) data.rollsLeft = 3;
 
       if (data.rollsLeft === 3) {
         maybeUseAiItemBeforeRoll(data);
@@ -2667,9 +2482,6 @@
       latestRoomData.logs = arr;
     }
 
-    // ==========================================
-    // 6. オンラインマッチング・ルーム管理
-    // ==========================================
     async function startRandomMatching() {
       if (!currentUser) return alert("Firebase接続待機中です。");
       if (isSearchingRandom) return;
@@ -2928,9 +2740,6 @@
       }
     }
 
-    // ==========================================
-    // 7. 観戦者の野次（画面を横切るアニメーション）
-    // ==========================================
     function listenYaji(code) {
       if (yajiListener) db.ref(`chinchiro/${code}/yaji`).off("child_added", yajiListener);
       yajiListener = db.ref(`chinchiro/${code}/yaji`).limitToLast(20).on("child_added", (snap) => {
@@ -3090,9 +2899,7 @@
 
     function togglePrepItem(itemId) {
       if (isSpectator()) return;
-      if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) {
-        return;
-      }
+      if (latestRoomData?.status === "prep" && latestRoomData[myRoleKey]?.ready) return;
       playTone(500, 0.06, "sine", 0.05);
       const def = ITEMS[itemId];
       if (!def) return;
@@ -3180,9 +2987,6 @@
       }
     }
 
-    // ==========================================
-    // 8. 特別アイテム ＆ 奪取（弱のみ）
-    // ==========================================
     function toggleSpecialMenu() {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       specialMenuOpen = !specialMenuOpen;
@@ -3216,16 +3020,13 @@
         if (choiceId === "magnifier") {
           const oppItemsList = opp.items || [];
           const unrevealed = oppItemsList.filter(it => !revealedOppSlotIds.includes(it.slotId));
-
           myBuffs.usedSpecialThisRound = true;
 
           if (unrevealed.length === 0) {
             bannerMsg += `（${opp.name} のアイテムはすべて判明済み！）`;
           } else {
             const knownItemIds = new Set(
-              oppItemsList
-                .filter(it => revealedOppSlotIds.includes(it.slotId))
-                .map(it => it.itemId)
+              oppItemsList.filter(it => revealedOppSlotIds.includes(it.slotId)).map(it => it.itemId)
             );
             const distinctTypePool = unrevealed.filter(it => !knownItemIds.has(it.itemId));
             const pool = distinctTypePool.length > 0 ? distinctTypePool : unrevealed;
@@ -3683,9 +3484,6 @@
       panel.classList.remove("hidden");
     }
 
-    // ==========================================
-    // 9. チンチロ進行（止まりにくくしたロール＆勝敗解決）
-    // ==========================================
     async function selectStance(stance) {
       if (isSpectator() || !latestRoomData || latestRoomData.status !== "battle") return;
       if (latestRoomData.phase !== "stance") return;
@@ -3843,7 +3641,7 @@
             rollAnimTimer = null;
             clearRollAnimTimer();
             resolve();
-          }, 220);
+          }, 180);
         });
 
         const data = latestRoomData;
@@ -3918,7 +3716,7 @@
           });
           await pushLog(currentRoomCode, `${me.name} のロール: [${dice.join("-")}] → ${evalRes.name}（役確定）`);
         } else {
-          // 既に保持している最新データに自分の確定出目を反映し、追加のDB再取得待ちを減らして次ラウンドへ進める
+          // 後行の役確定時はローカル最新状態に反映し、resolveRound で一度にDBへ書き込む
           const mergedData = Object.assign({}, data, {
             dice,
             rollsLeft: 0,
@@ -3927,14 +3725,7 @@
               roundResult: evalRes
             })
           });
-          await roomRef.update({
-            [`${myRoleKey}/buffs`]: consumedBuffs,
-            [`${myRoleKey}/roundResult`]: evalRes,
-            dice,
-            rollsLeft: 0
-          });
-          await pushLog(currentRoomCode, `${me.name} のロール: [${dice.join("-")}] → ${evalRes.name}（役確定）`);
-          await resolveRound(mergedData);
+          await resolveRound(mergedData, `${me.name} のロール: [${dice.join("-")}] → ${evalRes.name}（役確定）`);
         }
       } catch (err) {
         console.error("rollDice error:", err);
@@ -3952,41 +3743,74 @@
       }
     }
 
-    async function resolveRound(data) {
+    async function resolveRound(data, rollLogText = null) {
       const roomRef = db.ref(`chinchiro/${currentRoomCode}`);
       const res = calculateRoundCombat(data);
-      const { outcome, secondKey, p1Buffs, p2Buffs, attackerKey, atkP, defP, finalDamage, extraLog } = res;
+      const { outcome, secondKey, p1Buffs, p2Buffs, attackerKey, defenderKey, atkP, defP, finalDamage, extraLog } = res;
 
       const nextFirst = secondKey;
+      const currentRound = data.round || 1;
+
+      const nextP1 = Object.assign({}, data.p1 || {}, {
+        buffs: p1Buffs,
+        stance: null,
+        roundResult: null
+      });
+      const nextP2 = Object.assign({}, data.p2 || {}, {
+        buffs: p2Buffs,
+        stance: null,
+        roundResult: null
+      });
+
+      const appendedLogs = [...(data.logs || [])];
+      if (rollLogText) appendedLogs.push(rollLogText);
 
       if (outcome === "draw") {
         const drawRoleName = data.firstPlayer === "p1" ? data.p1?.roundResult?.name : data.p2?.roundResult?.name;
         const resultMsg = `🤝 ドロー！同じ札（${drawRoleName || "同じ役"}）のため 0 ダメージ！`;
-        const nextState = {
-          round: (data.round || 1) + 1,
+        appendedLogs.push(`【ラウンド${currentRound}結果】${resultMsg}`);
+        const trimmedLogs = appendedLogs.slice(-30);
+
+        const nextRoomState = Object.assign({}, data, {
+          round: currentRound + 1,
           firstPlayer: nextFirst,
           turnPlayer: nextFirst,
           phase: "stance",
           rollsLeft: 3,
           lastBanner: resultMsg,
-          "p1/buffs": p1Buffs,
-          "p1/stance": null,
-          "p1/roundResult": null,
-          "p2/buffs": p2Buffs,
-          "p2/stance": null,
-          "p2/roundResult": null
-        };
-        await roomRef.update(nextState);
-        await pushLog(currentRoomCode, `【ラウンド${data.round || 1}結果】${resultMsg}`);
+          lastFx: null,
+          p1: nextP1,
+          p2: nextP2,
+          logs: trimmedLogs
+        });
+
+        latestRoomData = nextRoomState;
+        await roomRef.update({
+          round: nextRoomState.round,
+          firstPlayer: nextRoomState.firstPlayer,
+          turnPlayer: nextRoomState.turnPlayer,
+          phase: nextRoomState.phase,
+          rollsLeft: nextRoomState.rollsLeft,
+          lastBanner: nextRoomState.lastBanner,
+          lastFx: null,
+          p1: nextRoomState.p1,
+          p2: nextRoomState.p2,
+          logs: trimmedLogs
+        });
         return;
       }
 
-      const nextDefHp = Math.max(0, (defP?.hp ?? MAX_HP) - finalDamage);
+      const nextDefHp = Math.max(0, ((defenderKey === "p1" ? nextP1.hp : nextP2.hp) ?? MAX_HP) - finalDamage);
+      if (defenderKey === "p1") nextP1.hp = nextDefHp;
+      if (defenderKey === "p2") nextP2.hp = nextDefHp;
+
       const actionTypeLabel = res.firstWins ? "攻撃" : "反撃";
       const resultMsg = `${atkP?.name || "勝者"} の${actionTypeLabel}！ ${defP?.name || "相手"} に ${finalDamage} ダメージ！${extraLog}`;
+      appendedLogs.push(`【ラウンド${currentRound}結果】${resultMsg}`);
+      const trimmedLogs = appendedLogs.slice(-30);
 
       const fxPayload = {
-        id: `round_${data.round || 1}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: `round_${currentRound}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type: res.firstWins ? "attack" : "counter",
         attackerName: atkP?.name || "勝者",
         defenderName: defP?.name || "相手",
@@ -3995,36 +3819,55 @@
       };
 
       if (nextDefHp <= 0) {
+        const endBanner = `🏆 決着！ ${atkP?.name || "勝者"} の勝利！`;
+        const finishedState = Object.assign({}, data, {
+          status: "finished",
+          winner: attackerKey,
+          lastBanner: endBanner,
+          lastFx: fxPayload,
+          p1: Object.assign({}, data.p1 || {}, { hp: defenderKey === "p1" ? 0 : data.p1?.hp, buffs: p1Buffs }),
+          p2: Object.assign({}, data.p2 || {}, { hp: defenderKey === "p2" ? 0 : data.p2?.hp, buffs: p2Buffs }),
+          logs: trimmedLogs
+        });
+        latestRoomData = finishedState;
         await roomRef.update({
           status: "finished",
           winner: attackerKey,
-          lastBanner: `🏆 決着！ ${atkP?.name || "勝者"} の勝利！`,
+          lastBanner: endBanner,
           lastFx: fxPayload,
-          "p1/buffs": p1Buffs,
-          "p2/buffs": p2Buffs,
-          [`${defenderKey}/hp`]: 0
+          p1: finishedState.p1,
+          p2: finishedState.p2,
+          logs: trimmedLogs
         });
-        await pushLog(currentRoomCode, `【ラウンド${data.round || 1}結果】${resultMsg}`);
         return;
       }
 
-      await roomRef.update({
-        round: (data.round || 1) + 1,
+      const nextRoomState = Object.assign({}, data, {
+        round: currentRound + 1,
         firstPlayer: nextFirst,
         turnPlayer: nextFirst,
         phase: "stance",
         rollsLeft: 3,
         lastBanner: resultMsg,
         lastFx: fxPayload,
-        "p1/buffs": p1Buffs,
-        "p1/stance": null,
-        "p1/roundResult": null,
-        "p2/buffs": p2Buffs,
-        "p2/stance": null,
-        "p2/roundResult": null,
-        [`${defenderKey}/hp`]: nextDefHp
+        p1: nextP1,
+        p2: nextP2,
+        logs: trimmedLogs
       });
-      await pushLog(currentRoomCode, `【ラウンド${data.round || 1}結果】${resultMsg}`);
+
+      latestRoomData = nextRoomState;
+      await roomRef.update({
+        round: nextRoomState.round,
+        firstPlayer: nextRoomState.firstPlayer,
+        turnPlayer: nextRoomState.turnPlayer,
+        phase: nextRoomState.phase,
+        rollsLeft: nextRoomState.rollsLeft,
+        lastBanner: nextRoomState.lastBanner,
+        lastFx: fxPayload,
+        p1: nextRoomState.p1,
+        p2: nextRoomState.p2,
+        logs: trimmedLogs
+      });
     }
 
     async function rematchReset() {
@@ -4100,9 +3943,6 @@
       await logsRef.set(arr);
     }
 
-    // ==========================================
-    // 10. 画面描画（UI同期＆チュートリアル誘導ハイライト）
-    // ==========================================
     function clearTutorialHighlights() {
       ["stanceAttackBtn", "stanceDefendBtn", "rollBtn", "specialToggleBtn"].forEach(id => {
         const el = document.getElementById(id);
